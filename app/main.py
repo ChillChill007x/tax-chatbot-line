@@ -12,10 +12,12 @@ from datetime import datetime, timezone
 from urllib.parse import parse_qs
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request
+from fastapi.staticfiles import StaticFiles
 from linebot.v3.exceptions import InvalidSignatureError
 from linebot.v3.webhooks import FollowEvent, MessageEvent, PostbackEvent, TextMessageContent
 
-from app import flex_templates, knowledge_qa, line_client, logger as system_logger
+from app import config, help_topics, flex_templates, knowledge_qa, line_client, logger as system_logger
+from app.web_form import router as form_router, STATIC
 from app.config import LOG_LEVEL
 from app.conversation_state import ConversationState, ConversationStep, state_manager
 from app.db import init_db
@@ -32,6 +34,8 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Tax Chatbot LINE", lifespan=lifespan)
+app.include_router(form_router)
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
 _event_locks = [Lock() for _ in range(64)]
 
 MARITAL_STATUS_MAP = {"โสด": "single", "single": "single", "สมรส": "married", "married": "married"}
@@ -137,6 +141,9 @@ def _build_response(event, user_id: str):
 def _handle_postback(data: str, user_id: str):
     params = parse_qs(data)
     intent_code = (params.get("intent") or [None])[0]
+    if intent_code == "CALCULATE_TAX_CHAT":
+        state_manager.set(user_id, ConversationState(step=ConversationStep.AWAITING_INCOME))
+        return [ASK_INCOME_TEXT], flex_templates.CANCEL_QUICK_REPLY, Intent.CALCULATE_TAX_START.value, True
 
     if intent_code == "ASK_KNOWLEDGE_PROMPT":
         state_manager.reset(user_id)
@@ -158,6 +165,13 @@ def _handle_text_message(text: str, user_id: str):
         return [CANCELLED_TEXT], None, "CANCEL", True
 
     if state.step != ConversationStep.IDLE:
+        contexts = {ConversationStep.AWAITING_INCOME: "income", ConversationStep.AWAITING_STATUS: "marital",
+                    ConversationStep.AWAITING_CHILDREN: "children", ConversationStep.AWAITING_OTHER_DEDUCTIONS: "deductions"}
+        if text.strip() not in MARITAL_STATUS_MAP and _parse_non_negative_number(text) is None:
+            topic = help_topics.resolve_topic(text, contexts.get(state.step))
+            answer, confident = (help_topics.explain(topic), True) if topic else knowledge_qa.answer_question(text)
+            if confident:
+                return [answer, "ข้อมูลที่กรอกไว้ยังอยู่ ตอบขั้นตอนเดิมต่อได้เลย หรือพิมพ์ ยกเลิก"], flex_templates.CANCEL_QUICK_REPLY, Intent.ASK_KNOWLEDGE.value, True
         return _handle_conversation_step(state, text, user_id)
 
     intent = detect_intent(text)
@@ -169,6 +183,9 @@ def _handle_intent(intent: Intent, user_id: str, text: str | None):
         return [flex_templates.build_welcome_flex()], None, intent.value, True
 
     if intent == Intent.CALCULATE_TAX_START:
+        if config.calculator_url():
+            state_manager.reset(user_id)
+            return [flex_templates.build_calculator_entry_flex(config.calculator_url())], None, intent.value, True
         state_manager.set(user_id, ConversationState(step=ConversationStep.AWAITING_INCOME))
         return [ASK_INCOME_TEXT], flex_templates.CANCEL_QUICK_REPLY, intent.value, True
 

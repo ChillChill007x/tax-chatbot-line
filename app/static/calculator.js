@@ -1,0 +1,101 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+const form = $("tax-form"), dialog = $("help-dialog");
+let formConfig = null, context = null, result = null, calculateVersion = 0, questionVersion = 0;
+const money = (n) => new Intl.NumberFormat("th-TH", {maximumFractionDigits: 2}).format(n);
+const numericFields = ["income", "bonus", "children_count", "additional_children_count", "social_security", "life_insurance", "health_insurance", "other_deductions"];
+function message(text) { $("page-message").textContent = text; $("page-message").hidden = !text; }
+async function api(path, data) {
+  const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 25000);
+  try {
+    const response = await fetch(path, {method: data ? "POST" : "GET", headers: data ? {"Content-Type": "application/json"} : {}, body: data ? JSON.stringify(data) : undefined, signal: controller.signal, cache: "no-store"});
+    if (!response.ok) {
+      if (response.status === 422) throw new Error("ตรวจจำนวนเงินและจำนวนบุตรอีกครั้ง บุตรสิทธิเพิ่มต้องไม่เกินบุตรทั้งหมด");
+      throw new Error("เชื่อมต่อผู้ช่วยไม่สำเร็จ ลองอีกครั้ง ข้อมูลที่กรอกยังอยู่");
+    }
+    return await response.json();
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("เซิร์ฟเวอร์กำลังใช้เวลาตอบ ลองอีกครั้งในสักครู่ ข้อมูลที่กรอกยังอยู่");
+    throw error;
+  } finally { clearTimeout(timeout); }
+}
+function showDialog() { if (!dialog.open) dialog.showModal(); }
+function clearTopic() { $("topic-content").hidden = true; $("help-title").textContent = "ถามได้ ไม่ต้องเริ่มกรอกใหม่"; }
+function showTopic(topic) {
+  questionVersion++;
+  context = topic;
+  $("chat-history").replaceChildren();
+  const item = formConfig?.topics[topic];
+  if (!item) { clearTopic(); showDialog(); message("ยังโหลดคำอธิบายไม่สำเร็จ ลองพิมพ์คำถามในช่องผู้ช่วยได้เลย"); return; }
+  $("help-title").textContent = item.title;
+  $("topic-answer").textContent = item.answer;
+  $("topic-source").href = item.source;
+  $("topic-content").hidden = false;
+  $("question-label").textContent = "ถามต่อเกี่ยวกับหัวข้อนี้ หรือถามเรื่องอื่นได้";
+  showDialog(); $("help-scroll").scrollTop = 0;
+}
+function appendChat(text, role, source) {
+  const entry = document.createElement("div"); entry.className = "chat-entry " + role; entry.textContent = text;
+  if (source && source.startsWith("https://www.rd.go.th/")) { const link = document.createElement("a"); link.href = source; link.textContent = "อ่านจากกรมสรรพากร ↗"; link.target = "_blank"; link.rel = "noopener noreferrer"; entry.append(link); }
+  $("chat-history").append(entry); $("help-scroll").scrollTop = $("help-scroll").scrollHeight;
+}
+async function ask(question) {
+  const version = ++questionVersion;
+  $("ask-button").disabled = true; appendChat(question, "user");
+  try { const answer = await api("/api/ask", {question, context}); if (version !== questionVersion) return;
+    appendChat(answer.answer, "assistant", answer.source); context = answer.topic || context;
+  } catch (error) { if (version === questionVersion) appendChat(error.message, "assistant"); }
+  finally { $("ask-button").disabled = false; }
+}
+document.addEventListener("click", (event) => {
+  const help = event.target.closest("[data-topic], [data-question]"); if (!help) return;
+  if (help.dataset.topic) showTopic(help.dataset.topic);
+  else { context = null; clearTopic(); $("chat-history").replaceChildren(); showDialog(); ask(help.dataset.question); }
+});
+$("help-close").onclick = () => dialog.close();
+for (const id of ["ask-open", "ask-floating"]) $(id).onclick = () => { if (context && formConfig?.topics[context]) showTopic(context); else {clearTopic(); showDialog();} };
+$("question-form").onsubmit = (event) => {event.preventDefault(); const q = $("question").value.trim(); if (q) {$("question").value = ""; ask(q);} };
+form.addEventListener("focusin", (event) => { if (event.target.dataset.context) context = event.target.dataset.context; });
+function invalidate() { calculateVersion++; result = null; $("result").hidden = true; $("result-empty").hidden = false; $("result-title").textContent = "พร้อมเมื่อคุณพร้อม"; $("copy-status").textContent = ""; }
+function updateFields() {
+  const married = $("marital_status").value === "married"; $("spouse-section").hidden = !married;
+  if (!married) $("spouse_eligible").checked = false;
+  const monthly = form.elements.income_period.value === "monthly";
+  $("income-label").textContent = monthly ? "เงินเดือนต่อเดือน" : "เงินเดือน / ค่าจ้างรวมทั้งปี";
+  $("income-hint").textContent = monthly ? "ใช้เมื่อได้เงินเดือนเท่ากันครบ 12 เดือน หากไม่ครบปีให้กรอกยอดทั้งปี" : "รวมยอดจริงของปีนี้ ไม่รวมโบนัสที่กรอกด้านข้าง";
+}
+form.addEventListener("input", () => { invalidate(); updateFields(); });
+form.addEventListener("invalid", (event) => { const details = event.target.closest("details"); if(details) details.open = true; }, true);
+form.addEventListener("reset", () => {invalidate(); $("form-error").hidden = true; message(""); $("chat-history").replaceChildren(); context = null; form.querySelectorAll("details").forEach(el => el.open = false); setTimeout(updateFields, 0); });
+$("sample").onclick = () => {form.reset(); $("income").value = "480000"; $("social_security").value = "9000"; message("กำลังใช้ข้อมูลตัวอย่าง: รายได้ 480,000 บาท โสด ไม่มีบุตร ประกันสังคม 9,000 บาท กดดูผลเพื่อทดลอง"); updateFields(); };
+function renderResult(data) {
+  $("result-title").textContent = "คำนวณให้แล้ว"; $("result-empty").hidden = true; $("result").hidden = false;
+  $("total-tax").textContent = money(data.total_tax); $("result-lines").replaceChildren();
+  const rows = [["รายได้ทั้งปี", money(data.gross_income) + " บาท"], ["หักค่าใช้จ่าย", money(data.expense_deduction) + " บาท"], ["หักค่าลดหย่อน", money(data.total_deductions) + " บาท"], ["เงินได้สุทธิ", money(data.net_income) + " บาท"], ["อัตราภาษีเฉลี่ย", data.effective_rate_percent.toFixed(2) + "%"]];
+  for (const [label, value] of rows) {const row = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd"); row.className = "result-row"; dt.textContent = label; dd.textContent = value; row.append(dt,dd); $("result-lines").append(row);}
+  $("bracket-lines").replaceChildren();
+  for (const bracket of data.tax_by_bracket) {const row = document.createElement("div"), label = document.createElement("span"), value = document.createElement("span"); row.className = "bracket"; label.textContent = bracket.range + " (" + bracket.rate + "%)"; value.textContent = money(bracket.tax) + " บาท"; row.append(label,value); $("bracket-lines").append(row);}
+  if (!data.tax_by_bracket.length) $("bracket-lines").textContent = "เงินได้สุทธิอยู่ในช่วงยกเว้นภาษี";
+  $("result-notes").replaceChildren(); for (const note of data.notes) {const li = document.createElement("li"); li.textContent = note; $("result-notes").append(li);}
+  if (window.matchMedia("(max-width:780px)").matches) $("result-title").scrollIntoView({behavior: "smooth", block:"start"});
+}
+form.onsubmit = async (event) => {
+  event.preventDefault(); $("form-error").hidden = true; const data = {};
+  for (const key of numericFields) data[key] = Number($(key).value);
+  data.income_period = form.elements.income_period.value; data.marital_status = $("marital_status").value; data.spouse_eligible = $("spouse_eligible").checked;
+  if (data.additional_children_count > data.children_count) {$("form-error").textContent = "จำนวนบุตรที่มีสิทธิเพิ่มต้องไม่มากกว่าจำนวนบุตรทั้งหมด"; $("form-error").hidden = false; return;}
+  const version = ++calculateVersion; $("calculate-button").disabled = true; $("calculate-button").textContent = "กำลังคำนวณ…";
+  try {const response = await api("/api/calculate", data); if(version !== calculateVersion) return; result = response; renderResult(result);}
+  catch(error) {if(version === calculateVersion) {$("form-error").textContent = error.message; $("form-error").hidden = false;}}
+  finally {$("calculate-button").disabled = false; $("calculate-button").textContent = "ดูผลคำนวณภาษี →";}
+};
+$("copy-result").onclick = async () => { if(!result) return; const text = `LamaTax • ปีภาษี 2568\nรายได้ ${money(result.gross_income)} บาท\nเงินได้สุทธิ ${money(result.net_income)} บาท\nภาษีประมาณ ${money(result.total_tax)} บาท (ก่อนหัก ณ ที่จ่าย)\nเป็นการประมาณจากข้อมูลที่กรอก ไม่ใช่การยื่นภาษี`;
+  try {await navigator.clipboard.writeText(text); $("copy-status").textContent = "คัดลอกแล้ว นำไปวางในแชตได้เลย";} catch {$("copy-status").textContent = "เบราว์เซอร์นี้ไม่อนุญาตให้คัดลอก กรุณาจับภาพหน้าจอแทน";}
+};
+async function setupLiff(id) {
+  if (!id) return;
+  try {await new Promise((resolve,reject) => {const script = document.createElement("script");script.src="https://static.line-scdn.net/liff/edge/2/sdk.js";script.onload=resolve;script.onerror=reject;document.head.append(script);});
+    await window.liff.init({liffId:id}); if(window.liff.isInClient()) {$("close-line").hidden=false;$("close-line").onclick=()=>window.liff.closeWindow();}
+  } catch {message("ใช้ฟอร์มต่อได้ตามปกติ แต่ยังเชื่อมหน้าต่าง LINE ไม่สำเร็จ");}
+}
+api("/api/form-config").then(data => {formConfig=data;setupLiff(data.liff_id);}).catch(()=>message("ยังโหลดคำอธิบายไม่ได้ ลองรีเฟรชก่อนกรอก หรือพิมพ์ถามผู้ช่วยได้"));

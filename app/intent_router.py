@@ -57,6 +57,10 @@ def detect_intent(text: str) -> Intent:
     if any(lowered == item["question"].lower() for item in _load_knowledge_base()["faq"]):
         return Intent.ASK_KNOWLEDGE
 
+    from app.help_topics import resolve_topic
+    if resolve_topic(text) and not any(word in lowered for word in ("คำนวณ", "คิดภาษี", "เสียภาษีเท่าไหร่")):
+        return Intent.ASK_KNOWLEDGE
+
     for intent, keywords in KEYWORDS.items():
         for kw in keywords:
             if kw.lower() in lowered and (kw not in ("hi", "hello") or lowered == kw):

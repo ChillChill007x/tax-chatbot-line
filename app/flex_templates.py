@@ -195,6 +195,18 @@ def build_welcome_flex() -> dict:
     }
 
 
+def build_calculator_entry_flex(url: str) -> dict:
+    return {"type": "bubble", "header": {"type": "box", "layout": "vertical", "backgroundColor": BRAND_COLOR_DARK,
+            "contents": [{"type": "text", "text": "คำนวณภาษีแบบกรอกฟอร์ม", "color": "#FFFFFF", "weight": "bold", "wrap": True}]},
+            "body": {"type": "box", "layout": "vertical", "spacing": "md", "contents": [
+                {"type": "text", "text": "กรอกง่าย เห็นภาพรวมในหน้าเดียว", "weight": "bold", "wrap": True},
+                {"type": "text", "text": "แตะ ? ข้างช่องที่สงสัย หรือพิมพ์ถามระหว่างกรอกได้ ข้อมูลที่กรอกจะไม่หายเมื่อเปิดคำอธิบาย", "size": "sm", "wrap": True},
+                {"type": "text", "text": "สำหรับเงินเดือน • ปีภาษี 2568", "size": "xs", "color": "#888888"}]},
+            "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": [
+                {"type": "button", "style": "primary", "color": BRAND_COLOR_DARK, "action": {"type": "uri", "label": "เปิดฟอร์มคำนวณ", "uri": url}},
+                {"type": "button", "style": "link", "action": {"type": "postback", "label": "ใช้แชตแบบเดิม", "data": "intent=CALCULATE_TAX_CHAT"}}]}}
+
+
 MARITAL_STATUS_QUICK_REPLY = {
     "items": [
         {"type": "action", "action": {"type": "message", "label": "โสด", "text": "โสด"}},

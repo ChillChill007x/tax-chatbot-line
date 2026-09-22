@@ -85,6 +85,10 @@ def answer_question(text: str) -> tuple[str, bool]:
     for item in faq:
         if text == item["question"].lower():
             return item["answer"], True
+    from app.help_topics import resolve_topic, explain
+    topic = resolve_topic(text)
+    if topic:
+        return explain(topic), True
     lookup = _build_extra_lookup()
     aliases = {
         "ประกันสุขภาพบิดามารดา": "เบี้ยประกันสุขภาพบิดามารดา",

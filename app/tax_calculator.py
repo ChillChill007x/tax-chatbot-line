@@ -31,6 +31,9 @@ def calculate_tax(
     marital_status: str,
     children_count: int,
     other_deductions: float,
+    *,
+    spouse_eligible: bool | None = None,
+    additional_children_count: int | None = None,
 ) -> dict:
     """Calculate personal income tax for a 40(1) salary earner.
 
@@ -45,13 +48,22 @@ def calculate_tax(
         raise ValueError("other_deductions must not be negative")
     if marital_status not in VALID_MARITAL_STATUSES:
         raise ValueError(f'marital_status must be one of {VALID_MARITAL_STATUSES}')
+    if spouse_eligible is not None and type(spouse_eligible) is not bool:
+        raise ValueError("spouse_eligible must be boolean")
+    if additional_children_count is not None and (
+        type(additional_children_count) is not int or not 0 <= additional_children_count <= children_count
+    ):
+        raise ValueError("additional_children_count must be within eligible children count")
 
     expense_deduction = min(annual_income * EXPENSE_DEDUCTION_RATE, EXPENSE_DEDUCTION_CAP)
 
     total_deductions = PERSONAL_DEDUCTION
-    if marital_status == "married":
+    if marital_status == "married" and spouse_eligible is not False:
         total_deductions += SPOUSE_DEDUCTION
-    if children_count >= 1:
+    if additional_children_count is not None:
+        total_deductions += FIRST_CHILD_DEDUCTION * children_count
+        total_deductions += (NEXT_CHILD_DEDUCTION - FIRST_CHILD_DEDUCTION) * additional_children_count
+    elif children_count >= 1:
         total_deductions += FIRST_CHILD_DEDUCTION
         total_deductions += NEXT_CHILD_DEDUCTION * (children_count - 1)
     total_deductions += other_deductions
