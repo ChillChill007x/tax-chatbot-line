@@ -1,0 +1,523 @@
+{
+  "type": "carousel",
+  "contents": [
+    {
+      "type": "bubble",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#1DB446",
+        "contents": [
+          {
+            "type": "text",
+            "text": "ค่าลดหย่อนภาษี (ส่วนตัว/ครอบครัว)",
+            "weight": "bold",
+            "size": "md",
+            "color": "#ffffff",
+            "wrap": true
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "spacing": "sm",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "baseline",
+            "contents": [
+              {
+                "type": "text",
+                "text": "ค่าลดหย่อนส่วนตัว",
+                "size": "sm",
+                "flex": 5,
+                "wrap": true
+              },
+              {
+                "type": "text",
+                "text": "60,000 บาท",
+                "size": "sm",
+                "align": "end",
+                "flex": 3,
+                "wrap": true
+              }
+            ]
+          },
+          {
+            "type": "separator"
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "contents": [
+              {
+                "type": "text",
+                "text": "ค่าลดหย่อนคู่สมรส",
+                "size": "sm",
+                "flex": 5,
+                "wrap": true
+              },
+              {
+                "type": "text",
+                "text": "60,000 บาท",
+                "size": "sm",
+                "align": "end",
+                "flex": 3,
+                "wrap": true
+              }
+            ]
+          },
+          {
+            "type": "separator"
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "contents": [
+              {
+                "type": "text",
+                "text": "ค่าลดหย่อนบุตรคนที่ 1",
+                "size": "sm",
+                "flex": 5,
+                "wrap": true
+              },
+              {
+                "type": "text",
+                "text": "30,000 บาท",
+                "size": "sm",
+                "align": "end",
+                "flex": 3,
+                "wrap": true
+              }
+            ]
+          },
+          {
+            "type": "separator"
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "contents": [
+              {
+                "type": "text",
+                "text": "ค่าลดหย่อนบุตรคนที่ 2 เป็นต้นไป (เกิดตั้งแต่ปี 2561)",
+                "size": "sm",
+                "flex": 5,
+                "wrap": true
+              },
+              {
+                "type": "text",
+                "text": "60,000 บาท",
+                "size": "sm",
+                "align": "end",
+                "flex": 3,
+                "wrap": true
+              }
+            ]
+          },
+          {
+            "type": "separator"
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "contents": [
+              {
+                "type": "text",
+                "text": "ค่าฝากครรภ์และคลอดบุตร",
+                "size": "sm",
+                "flex": 5,
+                "wrap": true
+              },
+              {
+                "type": "text",
+                "text": "60,000 บาท",
+                "size": "sm",
+                "align": "end",
+                "flex": 3,
+                "wrap": true
+              }
+            ]
+          },
+          {
+            "type": "separator"
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "contents": [
+              {
+                "type": "text",
+                "text": "ค่าลดหย่อนเลี้ยงดูบิดามารดา (ของตนเองหรือคู่สมรส)",
+                "size": "sm",
+                "flex": 5,
+                "wrap": true
+              },
+              {
+                "type": "text",
+                "text": "30,000 บาท",
+                "size": "sm",
+                "align": "end",
+                "flex": 3,
+                "wrap": true
+              }
+            ]
+          },
+          {
+            "type": "separator"
+          },
+          {
+            "type": "box",
+            "layout": "baseline",
+            "contents": [
+              {
+                "type": "text",
+                "text": "ค่าอุปการะผู้พิการหรือทุพพลภาพ",
+                "size": "sm",
+                "flex": 5,
+                "wrap": true
+              },
+              {
+                "type": "text",
+                "text": "60,000 บาท",
+                "size": "sm",
+                "align": "end",
+                "flex": 3,
+                "wrap": true
+              }
+            ]
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "ยังมีหมวดประกัน/กองทุน/บริจาคเพิ่มเติม พิมพ์ถามชื่อสิทธิที่สนใจได้เลย",
+            "size": "xs",
+            "color": "#888888",
+            "wrap": true
+          }
+        ]
+      }
+    },
+    {
+      "type": "bubble",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0B7A2E",
+        "contents": [
+          {
+            "type": "text",
+            "text": "ประกันและการลงทุน",
+            "color": "#FFFFFF",
+            "weight": "bold"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "spacing": "md",
+        "contents": [
+          {
+            "type": "text",
+            "text": "เบี้ยประกันชีวิต (ตนเอง)",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "100,000 บาท • สูงสุด ตามจ่ายจริง",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "เบี้ยประกันสุขภาพ (ตนเอง)",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "25,000 บาท • สูงสุด • รวมกับเบี้ยประกันชีวิตแล้วต้องไม่เกิน 100,000 บาท",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "เบี้ยประกันสุขภาพบิดามารดา",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "15,000 บาท • สูงสุด",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "เงินสมทบประกันสังคม",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "9,000 บาท • สูงสุดต่อปี",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "เบี้ยประกันชีวิตแบบบำนาญ",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "15% ของเงินได้ ไม่เกิน 200,000 บาท • รวมกับ RMF + กองทุนสำรองเลี้ยงชีพ/กบข./กอช. ต้องไม่เกิน 500,000 บาท",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "กองทุนรวมเพื่อการเลี้ยงชีพ (RMF)",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "30% ของเงินได้ที่ต้องเสียภาษี",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "size": "xs",
+            "wrap": true,
+            "text": "อ้างอิงปีภาษี 2568\nเพดานรวม: เบี้ยประกันชีวิตแบบบำนาญ + RMF + กองทุนสำรองเลี้ยงชีพ/กบข./กองทุนสงเคราะห์ครูเอกชน + กอช. เมื่อรวมกันทั้งหมดต้องไม่เกิน 500,000 บาท"
+          }
+        ]
+      }
+    },
+    {
+      "type": "bubble",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0B7A2E",
+        "contents": [
+          {
+            "type": "text",
+            "text": "ประกันและการลงทุน",
+            "color": "#FFFFFF",
+            "weight": "bold"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "spacing": "md",
+        "contents": [
+          {
+            "type": "text",
+            "text": "กองทุนสำรองเลี้ยงชีพ / กบข. / กองทุนสงเคราะห์ครูโรงเรียนเอกชน",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "15% ของเงินได้ (กบข. ไม่เกิน 30%)",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "กองทุนการออมแห่งชาติ (กอช.)",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "30,000 บาท • สูงสุด",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "เงินลงทุนวิสาหกิจเพื่อสังคม (Social Enterprise)",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "100,000 บาท • สูงสุด",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "กองทุน Thai ESG",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "30% ของเงินได้ ไม่เกิน 300,000 บาท",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "กองทุน Thai ESGX",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "300,000 บาท • เงื่อนไขช่วงเวลาการลงทุน/สับเปลี่ยนเปลี่ยนแปลงได้ในแต่ละปี ต้องตรวจสอบปีปัจจุบัน",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "กองทุน SSF (Super Savings Fund)",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "0 บาท • ปีภาษี 2568 ใช้ลดหย่อนไม่ได้แล้ว — ต้องตรวจสอบว่านโยบายเปลี่ยนแปลงในปีถัดไปหรือไม่",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "size": "xs",
+            "wrap": true,
+            "text": "อ้างอิงปีภาษี 2568\nเพดานรวม: เบี้ยประกันชีวิตแบบบำนาญ + RMF + กองทุนสำรองเลี้ยงชีพ/กบข./กองทุนสงเคราะห์ครูเอกชน + กอช. เมื่อรวมกันทั้งหมดต้องไม่เกิน 500,000 บาท"
+          }
+        ]
+      }
+    },
+    {
+      "type": "bubble",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0B7A2E",
+        "contents": [
+          {
+            "type": "text",
+            "text": "เงินบริจาค",
+            "color": "#FFFFFF",
+            "weight": "bold"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "spacing": "md",
+        "contents": [
+          {
+            "type": "text",
+            "text": "เงินบริจาคทั่วไป",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "ตามจ่ายจริง ไม่เกิน 10% ของเงินได้หลังหักค่าลดหย่อน",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "เงินบริจาคโรงพยาบาลรัฐ / เพื่อการศึกษา",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "2 เท่าของที่จ่ายจริง ไม่เกิน 10% ของเงินได้หลังหักค่าลดหย่อน",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          },
+          {
+            "type": "text",
+            "text": "เงินบริจาคพรรคการเมือง",
+            "size": "sm",
+            "weight": "bold",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "10,000 บาท • สูงสุด",
+            "size": "xs",
+            "wrap": true,
+            "color": "#536F64"
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "size": "xs",
+            "wrap": true,
+            "text": "อ้างอิงปีภาษี 2568\nใช้สิทธิตามเงื่อนไขและหลักฐานของแต่ละรายการ"
+          }
+        ]
+      }
+    }
+  ]
+}

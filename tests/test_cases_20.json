@@ -1,0 +1,302 @@
+[
+  {
+    "id": 1,
+    "category": "knowledge",
+    "input": "ภาษีเงินได้บุคคลธรรมดาคืออะไร",
+    "expected_intent": "ASK_KNOWLEDGE",
+    "expected_answer_contains": "ภาษีที่รัฐจัดเก็บจ"
+  },
+  {
+    "id": 2,
+    "category": "knowledge",
+    "input": "รายได้เท่าไหร่ถึงต้องเสียภาษี",
+    "expected_intent": "ASK_KNOWLEDGE",
+    "expected_answer_contains": "เกณฑ์ยื่นแบบขึ้นกั"
+  },
+  {
+    "id": 3,
+    "category": "knowledge",
+    "input": "จ่ายค่าลดหย่อน 1,000 บาท ลดภาษีได้ 1,000 บาทเลยไหม",
+    "expected_intent": "ASK_KNOWLEDGE",
+    "expected_answer_contains": "ไม่ใช่ ค่าลดหย่อนไ"
+  },
+  {
+    "id": 4,
+    "category": "knowledge",
+    "input": "ยื่นภาษีได้ที่ไหนบ้าง",
+    "expected_intent": "ASK_KNOWLEDGE",
+    "expected_answer_contains": "ยื่นด้วยตนเองที่สำ"
+  },
+  {
+    "id": 5,
+    "category": "knowledge",
+    "input": "ค่าลดหย่อนส่วนตัว",
+    "expected_intent": "ASK_KNOWLEDGE",
+    "expected_answer_contains": "60,000"
+  },
+  {
+    "id": 6,
+    "category": "knowledge",
+    "input": "เบี้ยประกันสุขภาพ (ตนเอง)",
+    "expected_intent": "ASK_KNOWLEDGE",
+    "expected_answer_contains": "25,000"
+  },
+  {
+    "id": 7,
+    "category": "knowledge",
+    "input": "เงินสมทบประกันสังคม",
+    "expected_intent": "ASK_KNOWLEDGE",
+    "expected_answer_contains": "9,000"
+  },
+  {
+    "id": 8,
+    "category": "knowledge",
+    "input": "เงินบริจาคพรรคการเมือง",
+    "expected_intent": "ASK_KNOWLEDGE",
+    "expected_answer_contains": "10,000"
+  },
+  {
+    "id": 9,
+    "category": "knowledge",
+    "input": "กองทุน SSF (Super Savings Fund)",
+    "expected_intent": "ASK_KNOWLEDGE",
+    "expected_answer_contains": "2568"
+  },
+  {
+    "id": 10,
+    "category": "knowledge",
+    "input": "อัตราภาษีขั้นบันได อัตราภาษีก้าวหน้า",
+    "expected_intent": "ASK_KNOWLEDGE",
+    "expected_answer_contains": "35%"
+  },
+  {
+    "id": 11,
+    "category": "calculation",
+    "input_flow": [
+      {
+        "step": "AWAITING_INCOME",
+        "reply": "480000"
+      },
+      {
+        "step": "AWAITING_STATUS",
+        "reply": "โสด"
+      },
+      {
+        "step": "AWAITING_CHILDREN",
+        "reply": "0"
+      },
+      {
+        "step": "AWAITING_OTHER_DEDUCTIONS",
+        "reply": "9000"
+      }
+    ],
+    "expected_total_tax": 8600
+  },
+  {
+    "id": 12,
+    "category": "calculation",
+    "input_flow": [
+      {
+        "step": "AWAITING_INCOME",
+        "reply": "0"
+      },
+      {
+        "step": "AWAITING_STATUS",
+        "reply": "โสด"
+      },
+      {
+        "step": "AWAITING_CHILDREN",
+        "reply": "0"
+      },
+      {
+        "step": "AWAITING_OTHER_DEDUCTIONS",
+        "reply": "0"
+      }
+    ],
+    "expected_total_tax": 0
+  },
+  {
+    "id": 13,
+    "category": "calculation",
+    "input_flow": [
+      {
+        "step": "AWAITING_INCOME",
+        "reply": "100000"
+      },
+      {
+        "step": "AWAITING_STATUS",
+        "reply": "โสด"
+      },
+      {
+        "step": "AWAITING_CHILDREN",
+        "reply": "0"
+      },
+      {
+        "step": "AWAITING_OTHER_DEDUCTIONS",
+        "reply": "0"
+      }
+    ],
+    "expected_total_tax": 0
+  },
+  {
+    "id": 14,
+    "category": "calculation",
+    "input_flow": [
+      {
+        "step": "AWAITING_INCOME",
+        "reply": "310000"
+      },
+      {
+        "step": "AWAITING_STATUS",
+        "reply": "โสด"
+      },
+      {
+        "step": "AWAITING_CHILDREN",
+        "reply": "0"
+      },
+      {
+        "step": "AWAITING_OTHER_DEDUCTIONS",
+        "reply": "0"
+      }
+    ],
+    "expected_total_tax": 0
+  },
+  {
+    "id": 15,
+    "category": "calculation",
+    "input_flow": [
+      {
+        "step": "AWAITING_INCOME",
+        "reply": "460000"
+      },
+      {
+        "step": "AWAITING_STATUS",
+        "reply": "โสด"
+      },
+      {
+        "step": "AWAITING_CHILDREN",
+        "reply": "0"
+      },
+      {
+        "step": "AWAITING_OTHER_DEDUCTIONS",
+        "reply": "0"
+      }
+    ],
+    "expected_total_tax": 7500
+  },
+  {
+    "id": 16,
+    "category": "calculation",
+    "input_flow": [
+      {
+        "step": "AWAITING_INCOME",
+        "reply": "660000"
+      },
+      {
+        "step": "AWAITING_STATUS",
+        "reply": "โสด"
+      },
+      {
+        "step": "AWAITING_CHILDREN",
+        "reply": "0"
+      },
+      {
+        "step": "AWAITING_OTHER_DEDUCTIONS",
+        "reply": "0"
+      }
+    ],
+    "expected_total_tax": 27500
+  },
+  {
+    "id": 17,
+    "category": "calculation",
+    "input_flow": [
+      {
+        "step": "AWAITING_INCOME",
+        "reply": "600000"
+      },
+      {
+        "step": "AWAITING_STATUS",
+        "reply": "สมรส"
+      },
+      {
+        "step": "AWAITING_CHILDREN",
+        "reply": "2"
+      },
+      {
+        "step": "AWAITING_OTHER_DEDUCTIONS",
+        "reply": "0"
+      }
+    ],
+    "expected_total_tax": 7000
+  },
+  {
+    "id": 18,
+    "category": "calculation",
+    "input_flow": [
+      {
+        "step": "AWAITING_INCOME",
+        "reply": "3000000"
+      },
+      {
+        "step": "AWAITING_STATUS",
+        "reply": "โสด"
+      },
+      {
+        "step": "AWAITING_CHILDREN",
+        "reply": "0"
+      },
+      {
+        "step": "AWAITING_OTHER_DEDUCTIONS",
+        "reply": "0"
+      }
+    ],
+    "expected_total_tax": 617000
+  },
+  {
+    "id": 19,
+    "category": "calculation",
+    "input_flow": [
+      {
+        "step": "AWAITING_INCOME",
+        "reply": "6000000"
+      },
+      {
+        "step": "AWAITING_STATUS",
+        "reply": "โสด"
+      },
+      {
+        "step": "AWAITING_CHILDREN",
+        "reply": "0"
+      },
+      {
+        "step": "AWAITING_OTHER_DEDUCTIONS",
+        "reply": "0"
+      }
+    ],
+    "expected_total_tax": 1559000
+  },
+  {
+    "id": 20,
+    "category": "calculation",
+    "input_flow": [
+      {
+        "step": "AWAITING_INCOME",
+        "reply": "400000"
+      },
+      {
+        "step": "AWAITING_STATUS",
+        "reply": "โสด"
+      },
+      {
+        "step": "AWAITING_CHILDREN",
+        "reply": "0"
+      },
+      {
+        "step": "AWAITING_OTHER_DEDUCTIONS",
+        "reply": "500000"
+      }
+    ],
+    "expected_total_tax": 0
+  }
+]

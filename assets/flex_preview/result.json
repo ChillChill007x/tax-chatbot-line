@@ -1,0 +1,164 @@
+{
+  "type": "bubble",
+  "header": {
+    "type": "box",
+    "layout": "vertical",
+    "backgroundColor": "#1DB446",
+    "contents": [
+      {
+        "type": "text",
+        "text": "ผลการคำนวณภาษี",
+        "weight": "bold",
+        "size": "lg",
+        "color": "#ffffff"
+      }
+    ]
+  },
+  "body": {
+    "type": "box",
+    "layout": "vertical",
+    "spacing": "md",
+    "contents": [
+      {
+        "type": "box",
+        "layout": "baseline",
+        "contents": [
+          {
+            "type": "text",
+            "text": "เงินได้สุทธิ",
+            "size": "sm",
+            "color": "#888888",
+            "flex": 3
+          },
+          {
+            "type": "text",
+            "text": "311,000 บาท",
+            "size": "sm",
+            "align": "end",
+            "flex": 4
+          }
+        ]
+      },
+      {
+        "type": "separator"
+      },
+      {
+        "type": "box",
+        "layout": "vertical",
+        "contents": [
+          {
+            "type": "text",
+            "text": "ภาษีที่ต้องชำระ",
+            "size": "sm",
+            "color": "#888888"
+          },
+          {
+            "type": "text",
+            "text": "8,600 บาท",
+            "size": "xxl",
+            "weight": "bold",
+            "color": "#0B7A2E"
+          }
+        ]
+      },
+      {
+        "type": "box",
+        "layout": "baseline",
+        "contents": [
+          {
+            "type": "text",
+            "text": "อัตราภาษีเฉลี่ย",
+            "size": "sm",
+            "color": "#888888",
+            "flex": 3
+          },
+          {
+            "type": "text",
+            "text": "1.79%",
+            "size": "sm",
+            "align": "end",
+            "flex": 4
+          }
+        ]
+      },
+      {
+        "type": "separator"
+      },
+      {
+        "type": "box",
+        "layout": "baseline",
+        "contents": [
+          {
+            "type": "text",
+            "text": "ช่วง 150,001-300,000 (5%)",
+            "size": "xs",
+            "color": "#888888",
+            "flex": 5,
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "7,500 บาท",
+            "size": "xs",
+            "align": "end",
+            "flex": 3
+          }
+        ]
+      },
+      {
+        "type": "box",
+        "layout": "baseline",
+        "contents": [
+          {
+            "type": "text",
+            "text": "ช่วง 300,001-500,000 (10%)",
+            "size": "xs",
+            "color": "#888888",
+            "flex": 5,
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "text": "1,100 บาท",
+            "size": "xs",
+            "align": "end",
+            "flex": 3
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": "ประมาณการปีภาษี 2568 • ก่อนหักภาษี ณ ที่จ่าย\nใช้สมมติฐานสิทธิคู่สมรสและบุตรที่ระบุในขั้นตอนคำนวณ",
+        "size": "xs",
+        "color": "#888888",
+        "wrap": true
+      }
+    ]
+  },
+  "footer": {
+    "type": "box",
+    "layout": "horizontal",
+    "spacing": "sm",
+    "contents": [
+      {
+        "type": "button",
+        "style": "primary",
+        "color": "#1DB446",
+        "action": {
+          "type": "postback",
+          "label": "คำนวณใหม่",
+          "data": "intent=CALCULATE_TAX_START"
+        }
+      },
+      {
+        "type": "button",
+        "style": "secondary",
+        "action": {
+          "type": "postback",
+          "label": "ถามคำถามอื่น",
+          "data": "intent=ASK_KNOWLEDGE_PROMPT"
+        }
+      }
+    ]
+  }
+}

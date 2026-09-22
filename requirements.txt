@@ -1,0 +1,6 @@
+fastapi==0.141.1
+uvicorn[standard]==0.53.0
+line-bot-sdk==3.25.0
+rapidfuzz==3.14.6
+python-dotenv==1.2.3
+httpx==0.28.1

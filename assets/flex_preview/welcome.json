@@ -1,0 +1,80 @@
+{
+  "type": "bubble",
+  "header": {
+    "type": "box",
+    "layout": "vertical",
+    "backgroundColor": "#1DB446",
+    "contents": [
+      {
+        "type": "text",
+        "text": "สวัสดีค่ะ 👋",
+        "weight": "bold",
+        "size": "lg",
+        "color": "#ffffff"
+      },
+      {
+        "type": "text",
+        "text": "ผู้ช่วยภาษีเงินได้บุคคลธรรมดา",
+        "size": "sm",
+        "color": "#ffffff"
+      }
+    ]
+  },
+  "body": {
+    "type": "box",
+    "layout": "vertical",
+    "spacing": "md",
+    "contents": [
+      {
+        "type": "text",
+        "text": "บอทนี้ช่วยคุณได้ 3 อย่าง:",
+        "wrap": true,
+        "weight": "bold"
+      },
+      {
+        "type": "text",
+        "text": "1. ให้ความรู้เรื่องภาษีเงินได้",
+        "wrap": true,
+        "size": "sm"
+      },
+      {
+        "type": "text",
+        "text": "2. แนะนำสิทธิค่าลดหย่อนภาษี",
+        "wrap": true,
+        "size": "sm"
+      },
+      {
+        "type": "text",
+        "text": "3. คำนวณภาษีเบื้องต้นจากรายได้ของคุณ",
+        "wrap": true,
+        "size": "sm"
+      }
+    ]
+  },
+  "footer": {
+    "type": "box",
+    "layout": "vertical",
+    "spacing": "sm",
+    "contents": [
+      {
+        "type": "button",
+        "style": "primary",
+        "color": "#1DB446",
+        "action": {
+          "type": "postback",
+          "label": "คำนวณภาษี",
+          "data": "intent=CALCULATE_TAX_START"
+        }
+      },
+      {
+        "type": "button",
+        "style": "secondary",
+        "action": {
+          "type": "postback",
+          "label": "ค่าลดหย่อนมีอะไรบ้าง",
+          "data": "intent=ASK_DEDUCTION_LIST"
+        }
+      }
+    ]
+  }
+}
