@@ -1,13 +1,5 @@
-"""Rule-based intent detection: keyword match first, then rapidfuzz fallback.
-
-See REQUIREMENTS.md 6.3. If no keyword matches and the fuzzy score is below
-FUZZY_THRESHOLD, we fall through to ASK_KNOWLEDGE (try the knowledge base
-before giving up to a hard FALLBACK) — matching the spec's stated priority of
-"attempt to find an answer before fully failing".
-"""
+"""Match explicit actions after spelling normalization; retrieve other questions."""
 from enum import Enum
-
-from rapidfuzz import fuzz
 
 
 class Intent(str, Enum):
@@ -18,8 +10,6 @@ class Intent(str, Enum):
     ABOUT = "ABOUT"
     FALLBACK = "FALLBACK"
 
-
-FUZZY_THRESHOLD = 70
 
 KEYWORDS: dict[Intent, list[str]] = {
     Intent.GREETING: [
@@ -46,45 +36,27 @@ def is_cancel_command(text: str) -> bool:
 
 
 def detect_intent(text: str) -> Intent:
-    normalized = text.strip()
-    if not normalized:
+    from app.text_normalization import normalize_text
+    import re
+    query = normalize_text(text)
+    if not query:
         return Intent.FALLBACK
-
-    lowered = normalized.lower()
-    if any(word in lowered for word in ("คืออะไร", "ต่างกัน", "หมายถึง", "ทำไม", "อธิบาย", "อันนี้", "ยังไง", "อย่างไร")) and not lowered.startswith("บอท"):
+    # Explicit actions only. Question words and amounts must reach the answer engine.
+    plain = re.sub(r"(?:ครับ|ค่ะ|คะ|หน่อย|ให้หน่อย|ให้ที|นะ|จ้า)+$", "", query)
+    if plain in {normalize_text(k) for k in KEYWORDS[Intent.GREETING]}:
+        return Intent.GREETING
+    if plain in {"เริ่มต้นใช้งาน", "เมนูหลัก", "ขอเมนู", "มีเมนูอะไรบ้าง", "กลับหน้าแรก"}:
+        return Intent.GREETING
+    if plain in {"ทำอะไรได้บ้าง", "บอตทำอะไรได้", "บอตทำอะไรได้บ้าง", "บอททำอะไรได้บ้าง", "ช่วยอะไรได้บ้าง", "ใช้งานยังไง", "สอนวิธีใช้งาน", "ช่วยเหลือ", "ขอคำแนะนำการใช้วิธีคำนวณ"}:
+        return Intent.ABOUT
+    if any(plain == normalize_text(k) for k in KEYWORDS[Intent.ABOUT]):
+        return Intent.ABOUT
+    if any(w in query for w in ("ปีนี้", "ปีล่าสุด", "ปัจจุบัน")) or re.search(r"\d", query):
         return Intent.ASK_KNOWLEDGE
-    if lowered in ("ภาษี", "ถามคำถามภาษี", "ถามคำถามอื่น", "rmf", "ssf", "thai esg", "thai esgx"):
-        return Intent.ASK_KNOWLEDGE
-    from app.knowledge_qa import _load_knowledge_base
-    if any(lowered == item["question"].lower() for item in _load_knowledge_base()["faq"]):
-        return Intent.ASK_KNOWLEDGE
-
-    from app.help_topics import resolve_topic
-    if resolve_topic(text) and not any(word in lowered for word in ("คำนวณ", "คิดภาษี", "เสียภาษีเท่าไหร่")):
-        return Intent.ASK_KNOWLEDGE
-
-    for intent, keywords in KEYWORDS.items():
-        for kw in keywords:
-            if kw.lower() in lowered and (kw not in ("hi", "hello") or lowered == kw):
-                return intent
-
-    if any(word in lowered for word in ("ลดหย่อน", "ประกัน", "กองทุน", "เงินได้", "ยื่น", "อัตราภาษี", "บริจาค", "40(")):
-        return Intent.ASK_KNOWLEDGE
-    if len(lowered) < 4:
-        return Intent.ASK_KNOWLEDGE
-
-    best_intent: Intent | None = None
-    best_score = 0.0
-    for intent, keywords in KEYWORDS.items():
-        for kw in keywords:
-            if len(kw) < 4:
-                continue
-            score = fuzz.partial_ratio(lowered, kw.lower())
-            if score > best_score:
-                best_score = score
-                best_intent = intent
-
-    if best_intent is not None and best_score >= FUZZY_THRESHOLD:
-        return best_intent
-
+    if plain in {normalize_text(k) for k in KEYWORDS[Intent.ASK_DEDUCTION_LIST]} | {"หักลดหย่อนอะไรได้บ้าง", "สิทธิลดหย่อน"}:
+        return Intent.ASK_DEDUCTION_LIST
+    commands = {normalize_text(k) for k in KEYWORDS[Intent.CALCULATE_TAX_START]}
+    commands |= {"เช็คภาษี", "จ่ายภาษีเท่าไหร่", "ลองประเมินภาษี", "ช่วยคำนวณภาษีเงินได้บุคคลธรรมดาเบื้องต้น"}
+    if plain in commands:
+        return Intent.CALCULATE_TAX_START
     return Intent.ASK_KNOWLEDGE

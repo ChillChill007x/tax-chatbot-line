@@ -14,7 +14,8 @@ def topics():
 
 
 def normalize(text):
-    return re.sub(r"\s+", "", text.lower()).replace("ต่างกันยังไง", "ต่างกันอย่างไร").replace("คือไร", "คืออะไร")
+    from app.text_normalization import normalize_text
+    return normalize_text(text).replace("ต่างกันยังไง", "ต่างกันอย่างไร").replace("คือไร", "คืออะไร")
 
 
 def resolve_topic(text: str, context: str | None = None) -> str | None:

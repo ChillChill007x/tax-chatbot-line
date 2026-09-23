@@ -65,6 +65,9 @@ def amount(value):
 def corpus():
     kb = json.loads((DATA / "tax_knowledge_base.json").read_text(encoding="utf-8"))
     chunks = []
+    for item in json.loads((DATA / "conversation_faq.json").read_text(encoding="utf-8")):
+        chunks.append(Chunk("conversation:" + item["id"], item["title"], item["answer"], (), tuple(item["questions"]),
+                            "conversation_faq.json#" + item["id"], item["source"]))
     for i, item in enumerate(kb["faq"]):
         chunks.append(Chunk(f"faq:{i}", item["question"], item["answer"], (), (item["question"],), f"tax_knowledge_base.json#/faq/{i}"))
     for key, item in help_topics.topics().items():
@@ -101,7 +104,8 @@ def corpus():
     for item in kb["tax_brackets"]["brackets"]:
         end = f"{item['max']:,}" if item["max"] is not None else "ขึ้นไป"
         bracket_lines.append(f"{item['min']:,}–{end} บาท: {item['rate_percent']}%")
-    chunks.append(Chunk("rates", "อัตราภาษีขั้นบันได อัตราภาษีก้าวหน้า", "\n".join(bracket_lines), ("อัตราภาษี", "ขั้นบันได", "ภาษีก้าวหน้า"), (), "tax_knowledge_base.json#/tax_brackets"))
+    bracket_lines.append("คิดเฉพาะส่วนที่อยู่ในแต่ละขั้น ไม่ใช่นำอัตราสูงสุดคูณเงินได้ทั้งหมด")
+    chunks.append(Chunk("rates", "อัตราภาษีขั้นบันได อัตราภาษีก้าวหน้า", "\n".join(bracket_lines), ("อัตราภาษี", "ขั้นบันได", "ภาษีก้าวหน้า", "ฐานภาษี"), ("ภาษีขั้นต่ำสุดกี่ percent", "ภาษีขั้นสูงสุดกี่ percent", "ตารางอัตราภาษีมีกี่ขั้น", "เงินได้สุทธิเท่าไหร่ถึงจะได้รับการยกเว้นภาษี (ฐาน 0-150000 บาท)"), "tax_knowledge_base.json#/tax_brackets", "https://www.rd.go.th/59668.html"))
     for i, item in enumerate(kb["expense_deduction_by_income_type"]["types"]):
         chunks.append(Chunk(f"income:{i}", item["code"] + " " + item["name"], item["code"] + " " + item["name"] + ": หักค่าใช้จ่าย" + item["deduction"],
                             (item["code"],), (), f"tax_knowledge_base.json#/expense_deduction_by_income_type/types/{i}"))
@@ -174,6 +178,30 @@ def answer(question: str, context: str | None = None) -> dict:
         requested += re.findall(r"ปี(25\d{2}|20\d{2})", query)
     if any((int(y) + 543 if int(y) < 2500 else int(y)) != int(YEAR) for y in requested) or any(w in query for w in ("ปีนี้", "ปีล่าสุด", "ปัจจุบัน")):
         return response("ฐานข้อมูลนี้อ้างอิงปีภาษี 2568 ยังยืนยันสิทธิและวงเงินของปีที่ถามไม่ได้ กรุณาตรวจข้อมูลปีนั้นจากกรมสรรพากร หรือระบุว่าต้องการข้อมูลปี 2568", reason="unsupported_year")
+    if query in ("สอบถาม", "สอบถามหน่อย", "ถามหน่อย", "มีคำถาม"):
+        return response("ถามได้เลยครับ เช่น ‘ภาษีคืออะไร’ ‘เงินเดือน 25000 เสียภาษีไหม’ หรือ ‘ประกันชีวิตลดหย่อนได้เท่าไหร่’", reason="clarify")
+    if query in ("ติดต่อเจ้าหน้าที่", "ขอคุยกับแอดมิน", "คุยกับคน", "คุยกับคนจริง"):
+        return response("ขณะนี้บอทยังไม่มีระบบส่งต่อเจ้าหน้าที่อัตโนมัติครับ หากต้องการคำวินิจฉัยเฉพาะกรณี ติดต่อกรมสรรพากรผ่านช่องทางบน www.rd.go.th", reason="clarify")
+    if any(w in query for w in ("หมดเขต", "หมดเขท", "ถึงวันไหน", "ค่าปรับ", "ยื่นภาษีช้า", "เกินกำหนด")):
+        return response("ขอปีภาษีและช่องทางยื่น (ออนไลน์หรือกระดาษ) ก่อนครับ กำหนดเวลาและการขยายเวลาอาจต่างกัน ส่วนการยื่นล่าช้าต้องตรวจทั้งภาษีค้างและระยะเวลาที่ล่าช้า จึงยังระบุวันสุดท้ายหรือค่าปรับแน่นอนจากข้อมูลนี้ไม่ได้", reason="clarify")
+    if any(w in query for w in ("บ้านหลังแรก", "easy", "ช้อปดีมีคืน")):
+        return response("มาตรการนี้ต้องตรวจชื่อโครงการ ปีภาษี วันที่จ่าย และเงื่อนไขเอกสารครับ ฐานข้อมูลยังไม่มีรายละเอียดครบ จึงไม่ใช้วงเงินโครงการอื่นมาตอบแทน", reason="missing_policy")
+    if query in ("สวัสดิการ", "ประกันลดหย่อน", "หักลดหย่อน", "กองทุนเพื่อการออมใช้ลดหย่อนภาษีได้ไหม"):
+        return response("หมายถึงสิทธิรายการไหนครับ? เช่น ประกันชีวิต ประกันสุขภาพ SSF หรือกองทุนการออมแห่งชาติ แต่ละรายการใช้เงื่อนไขต่างกัน", reason="clarify")
+    if "บริจาค" in query and any(w in query for w in ("โรงเรียน", "โรงพยาบาล")):
+        return response("สิทธิบริจาค 2 เท่าไม่ได้ใช้กับทุกโรงเรียนหรือทุกโรงพยาบาลโดยอัตโนมัติครับ ขอชื่อหน่วยรับบริจาค ปีที่บริจาค และวิธีบริจาค/หลักฐาน e-Donation เพื่อตรวจว่าเข้ามาตรการใดก่อน", reason="clarify")
+    if "จ่ายภาษีเพิ่ม" in query:
+        return response("ต้องเปรียบเทียบภาษีทั้งปีหลังใช้สิทธิ กับภาษีที่ถูกหัก ณ ที่จ่ายไปแล้วครับ ขอรายได้รวมทั้งปี ค่าลดหย่อน และยอดหัก ณ ที่จ่ายจากใบ 50 ทวิก่อน จึงบอกยอดเพิ่มหรือคืนได้", reason="clarify")
+    from app.quick_estimate import estimate
+    estimated = estimate(query)
+    if estimated:
+        if estimated.startswith(("ตัวอย่างประมาณการ", "ปีภาษี 2568")):
+            chunk = Chunk("estimate", "ประมาณการจากสูตรภาษี", estimated, (), (), "app/quick_estimate.py", "https://www.rd.go.th/59668.html")
+            result = response(estimated, True, (chunk,), reason="calculated")
+            result["mode"] = "deterministic_calculation"
+            result["topic"] = None
+            return result
+        return response(estimated, reason="clarify")
     if query in FOLLOWUPS:
         chunk = next((d for d in corpus() if context in (d.id, d.topic) and context is not None), None)
         if chunk:
@@ -181,6 +209,9 @@ def answer(question: str, context: str | None = None) -> dict:
         return response("หมายถึงช่องหรือสิทธิไหนครับ เช่น สถานะสมรส ประกันสุขภาพ หรือค่าลดหย่อนอื่น?", suggestions=("โสดกับสมรสต่างกันอย่างไร", "ค่าลดหย่อนคืออะไร"), reason="clarify")
     if any(term in query for term in ("เวนคืน", "ยกเลิกประกัน", "ผิดเงื่อนไข", "ขายก่อนกำหนด")):
         return response("ฐานข้อมูลยังไม่มีรายละเอียดผลทางภาษีของการยกเลิกหรือผิดเงื่อนไขสิทธินี้ครบถ้วน จึงยังสรุปผลให้ไม่ได้ กรุณาตรวจกรมสรรพากรหรือผู้ให้บริการสิทธินั้นโดยตรง", reason="missing_policy")
+    reviewed = retrieve(question)[0]
+    if reviewed.exact and reviewed.chunk.id.startswith("conversation:"):
+        return response(reviewed.chunk.answer, True, (reviewed.chunk,), reason="exact")
     if any(term in query for term in ("เอกสาร", "หลักฐาน", "ใบรับรอง", "ใบเสร็จ")):
         doc_hits = retrieve(question, documents_only=True)
         supported = [hit.chunk for hit in doc_hits if hit.anchor >= 3]
@@ -188,6 +219,18 @@ def answer(question: str, context: str | None = None) -> dict:
             chosen = tuple(supported[:2])
             return response("เอกสารประกอบสิทธิที่ระบุไว้ในฐานข้อมูล:\n" + "\n".join(d.answer for d in chosen), True, chosen, reason="documents")
         return response("ต้องการเอกสารประกอบสิทธิรายการไหนครับ?", suggestions=("เอกสารประกันชีวิต", "เอกสารประกันสังคม", "เอกสาร RMF"), reason="clarify")
+    policy_id = None
+    if "ประกัน" not in query and "บิดามารดา" in query:
+        policy_id = "deduction:personal_and_family:5"
+    elif "ผู้พิการ" in query:
+        policy_id = "deduction:personal_and_family:6"
+    elif "คู่สมรสไม่มีรายได้" in query and "ลดหย่อน" in query and "ประกัน" not in query:
+        policy_id = "deduction:personal_and_family:1"
+    elif any(w in query for w in ("กบข.", "สำรองเลี้ยงชีพ")) and not any(w in query for w in ("rmf", "ssf", "thaiesg")):
+        policy_id = "deduction:insurance_and_investment:6"
+    if policy_id:
+        selected = next(d for d in corpus() if d.id == policy_id)
+        return response(selected.answer, True, (selected,), reason="retrieved")
     hits = retrieve(question)
     best = hits[0]
     # An exact reviewed FAQ/title is preferred over broad rules.

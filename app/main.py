@@ -168,7 +168,7 @@ def _handle_postback(data: str, user_id: str):
 def _handle_text_message(text: str, user_id: str):
     state = state_manager.get(user_id)
 
-    if state.step != ConversationStep.IDLE and is_cancel_command(text):
+    if is_cancel_command(text):
         state_manager.reset(user_id)
         return [CANCELLED_TEXT], None, "CANCEL", True
 
