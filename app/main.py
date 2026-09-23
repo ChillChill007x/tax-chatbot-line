@@ -38,6 +38,14 @@ app.include_router(form_router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 _event_locks = [Lock() for _ in range(64)]
 
+
+@app.middleware("http")
+async def private_form_responses(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
 MARITAL_STATUS_MAP = {"โสด": "single", "single": "single", "สมรส": "married", "married": "married"}
 
 ABOUT_TEXT = (
@@ -168,10 +176,11 @@ def _handle_text_message(text: str, user_id: str):
         contexts = {ConversationStep.AWAITING_INCOME: "income", ConversationStep.AWAITING_STATUS: "marital",
                     ConversationStep.AWAITING_CHILDREN: "children", ConversationStep.AWAITING_OTHER_DEDUCTIONS: "deductions"}
         if text.strip() not in MARITAL_STATUS_MAP and _parse_non_negative_number(text) is None:
-            topic = help_topics.resolve_topic(text, contexts.get(state.step))
-            answer, confident = (help_topics.explain(topic), True) if topic else knowledge_qa.answer_question(text)
-            if confident:
-                return [answer, "ข้อมูลที่กรอกไว้ยังอยู่ ตอบขั้นตอนเดิมต่อได้เลย หรือพิมพ์ ยกเลิก"], flex_templates.CANCEL_QUICK_REPLY, Intent.ASK_KNOWLEDGE.value, True
+            result = knowledge_qa.answer_details(text, state.last_topic or contexts.get(state.step))
+            if result["confident"] or result["reason"] in ("clarify", "unsupported_year", "missing_policy"):
+                state.last_topic = result["topic"]
+                state_manager.set(user_id, state)
+                return [_format_knowledge(result), "ข้อมูลที่กรอกไว้ยังอยู่ ตอบขั้นตอนเดิมต่อได้เลย หรือพิมพ์ ยกเลิก"], flex_templates.CANCEL_QUICK_REPLY, Intent.ASK_KNOWLEDGE.value, result["confident"]
         return _handle_conversation_step(state, text, user_id)
 
     intent = detect_intent(text)
@@ -198,11 +207,27 @@ def _handle_intent(intent: Intent, user_id: str, text: str | None):
     if intent == Intent.ASK_KNOWLEDGE:
         if text in (None, "ภาษี", "ถามคำถามภาษี", "ถามคำถามอื่น"):
             return ["พิมพ์คำถามที่สนใจได้เลย เช่น ประกันชีวิตลดหย่อนได้เท่าไหร่ หรือ ยื่นภาษีที่ไหน"], None, intent.value, True
-        answer, confident = knowledge_qa.answer_question(text or "")
-        log_intent = Intent.ASK_KNOWLEDGE.value if confident else Intent.FALLBACK.value
-        return [answer], None, log_intent, confident
+        state = state_manager.get(user_id)
+        result = knowledge_qa.answer_details(text or "", state.last_topic)
+        state.last_topic = result["topic"]
+        state_manager.set(user_id, state)
+        log_intent = Intent.ASK_KNOWLEDGE.value if result["confident"] else Intent.FALLBACK.value
+        return [_format_knowledge(result)], None, log_intent, result["confident"]
 
     return [FALLBACK_TEXT], None, Intent.FALLBACK.value, False
+
+
+def _format_knowledge(result):
+    answer = result["answer"]
+    if result["sources"]:
+        answer += "\n\nอ้างอิงฐานข้อมูลปีภาษี " + result["tax_year"]
+        for source in result["sources"]:
+            answer += "\n• " + source["title"]
+            if source["url"]:
+                answer += "\n" + source["url"]
+    elif result["suggestions"]:
+        answer += "\n" + "\n".join("• " + item for item in result["suggestions"])
+    return answer
 
 
 def _parse_non_negative_number(text: str) -> float | None:
@@ -229,6 +254,7 @@ def _handle_conversation_step(state: ConversationState, text: str, user_id: str)
         if income is None:
             return [INVALID_NUMBER_TEXT, ASK_INCOME_TEXT], flex_templates.CANCEL_QUICK_REPLY, "CALCULATE_TAX_STEP", False
         state.income = income
+        state.last_topic = None
         state.step = ConversationStep.AWAITING_STATUS
         state_manager.set(user_id, state)
         return [ASK_STATUS_TEXT], flex_templates.MARITAL_STATUS_QUICK_REPLY, "CALCULATE_TAX_STEP", True
@@ -238,6 +264,7 @@ def _handle_conversation_step(state: ConversationState, text: str, user_id: str)
         if marital_status is None:
             return ["กรุณาเลือก \"โสด\" หรือ \"สมรส\" ค่ะ/ครับ", ASK_STATUS_TEXT], flex_templates.MARITAL_STATUS_QUICK_REPLY, "CALCULATE_TAX_STEP", False
         state.marital_status = marital_status
+        state.last_topic = None
         state.step = ConversationStep.AWAITING_CHILDREN
         state_manager.set(user_id, state)
         return [ASK_CHILDREN_TEXT], flex_templates.CANCEL_QUICK_REPLY, "CALCULATE_TAX_STEP", True
@@ -247,6 +274,7 @@ def _handle_conversation_step(state: ConversationState, text: str, user_id: str)
         if children_count is None:
             return [INVALID_NUMBER_TEXT, ASK_CHILDREN_TEXT], flex_templates.CANCEL_QUICK_REPLY, "CALCULATE_TAX_STEP", False
         state.children_count = children_count
+        state.last_topic = None
         state.step = ConversationStep.AWAITING_OTHER_DEDUCTIONS
         state_manager.set(user_id, state)
         return [ASK_OTHER_DEDUCTIONS_TEXT], flex_templates.CANCEL_QUICK_REPLY, "CALCULATE_TAX_STEP", True

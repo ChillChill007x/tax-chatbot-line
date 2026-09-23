@@ -79,10 +79,4 @@ def calculate(data: CalculationInput):
 
 @router.post("/api/ask")
 def ask(data: QuestionInput):
-    topic = help_topics.resolve_topic(data.question, data.context)
-    if topic:
-        return {"answer": help_topics.explain(topic), "confident": True, "topic": topic,
-                "source": help_topics.topics()[topic]["source"]}
-    answer, confident = knowledge_qa.answer_question(data.question)
-    return {"answer": answer, "confident": confident, "topic": None,
-            "source": None, "suggestions": ["โสดกับสมรสต่างกันอย่างไร", "ค่าลดหย่อนคืออะไร", "เงินได้สุทธิคืออะไร"]}
+    return knowledge_qa.answer_details(data.question, data.context)

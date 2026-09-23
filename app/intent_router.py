@@ -42,7 +42,7 @@ CANCEL_KEYWORDS = ["ยกเลิก", "cancel", "หยุด", "เลิก
 
 def is_cancel_command(text: str) -> bool:
     lowered = text.strip().lower()
-    return any(kw in lowered for kw in CANCEL_KEYWORDS)
+    return lowered in (*CANCEL_KEYWORDS, "หยุดก่อน", "ยกเลิกการคำนวณ", "ยกเลิกครับ", "ยกเลิกค่ะ")
 
 
 def detect_intent(text: str) -> Intent:
@@ -51,6 +51,8 @@ def detect_intent(text: str) -> Intent:
         return Intent.FALLBACK
 
     lowered = normalized.lower()
+    if any(word in lowered for word in ("คืออะไร", "ต่างกัน", "หมายถึง", "ทำไม", "อธิบาย", "อันนี้", "ยังไง", "อย่างไร")) and not lowered.startswith("บอท"):
+        return Intent.ASK_KNOWLEDGE
     if lowered in ("ภาษี", "ถามคำถามภาษี", "ถามคำถามอื่น", "rmf", "ssf", "thai esg", "thai esgx"):
         return Intent.ASK_KNOWLEDGE
     from app.knowledge_qa import _load_knowledge_base

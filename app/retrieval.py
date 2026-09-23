@@ -1,0 +1,210 @@
+"""Local retrieval + extractive answers, the no-LLM foundation for RAG.
+
+BM25 on Thai character n-grams retrieves candidates; full-question similarity
+and curated entity aliases rerank them. Confidence scores are heuristics, not
+probabilities. Answers are copied from versioned knowledge chunks, never invented.
+"""
+import json
+import math
+import re
+from collections import Counter
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+from rapidfuzz import fuzz
+from app import help_topics
+
+DATA = Path(__file__).resolve().parent.parent / "data"
+YEAR = "2568"
+FOLLOWUPS = {"อันนี้คืออะไร", "อันนี้ใช้ทำอะไร", "คืออะไร", "หมายถึงอะไร", "อธิบายเพิ่ม", "ขอตัวอย่าง", "ต้องกรอกอะไร", "ไม่เข้าใจ", "ลดหย่อนได้เท่าไหร่", "ได้เท่าไหร่", "มีเงื่อนไขอะไร", "ต้องใช้อะไรบ้าง"}
+UNSURE = "ยังไม่พบข้อมูลที่ตรงพอ จึงไม่ขอสรุปให้ผิดนะครับ ลองระบุชื่อสิทธิและปีภาษี เช่น ประกันสุขภาพตนเอง ปี 2568"
+
+
+def normalize(text):
+    text = help_topics.normalize(text)
+    for old, new in [("ต่างกันยังไง", "ต่างกันอย่างไร"), ("เท่าไร", "เท่าไหร่"), ("พ่อแม่", "บิดามารดา"),
+                     ("คุณพ่อ", "บิดา"), ("คุณแม่", "มารดา"), ("สามี", "คู่สมรส"), ("ภรรยา", "คู่สมรส"),
+                     ("ประกันสุภาพ", "ประกันสุขภาพ"), ("ลดหยอน", "ลดหย่อน"), ("ลูกคน", "บุตรคน"),
+                     ("ให้แม่", "ให้มารดา"), ("ให้พ่อ", "ให้บิดา")]:
+        text = text.replace(old, new)
+    return text
+
+
+def grams(text):
+    text = normalize(text)
+    return Counter(text[i:i+n] for n in (2, 3) for i in range(len(text)-n+1))
+
+
+@dataclass(frozen=True)
+class Chunk:
+    id: str
+    title: str
+    answer: str
+    aliases: tuple[str, ...]
+    questions: tuple[str, ...]
+    reference: str
+    source: str | None = None
+    topic: str | None = None
+    kind: str = "knowledge"
+
+
+@dataclass(frozen=True)
+class Hit:
+    chunk: Chunk
+    score: float
+    lexical: float
+    exact: bool
+    anchor: int
+
+
+def amount(value):
+    return f"{value:,.0f} บาท" if isinstance(value, (int, float)) else str(value)
+
+
+@lru_cache(maxsize=1)
+def corpus():
+    kb = json.loads((DATA / "tax_knowledge_base.json").read_text(encoding="utf-8"))
+    chunks = []
+    for i, item in enumerate(kb["faq"]):
+        chunks.append(Chunk(f"faq:{i}", item["question"], item["answer"], (), (item["question"],), f"tax_knowledge_base.json#/faq/{i}"))
+    for key, item in help_topics.topics().items():
+        # Tiny words like ลูก and แฟน are not sufficient evidence on their own.
+        chunks.append(Chunk(f"help:{key}", item["title"], help_topics.explain(key), tuple(item["keywords"]), tuple(item["questions"]),
+                            f"tax_help.json#/{key}", item["source"], key, "help"))
+    aliases = {
+        "เบี้ยประกันชีวิต (ตนเอง)": ("ประกันชีวิต", "เบี้ยประกันชีวิต", "ประกันชีวิตตนเอง"),
+        "เบี้ยประกันสุขภาพ (ตนเอง)": ("ประกันสุขภาพ", "ประกันสุขภาพตนเอง"),
+        "เบี้ยประกันสุขภาพบิดามารดา": ("ประกันสุขภาพบิดามารดา", "ประกันสุขภาพบิดา", "ประกันสุขภาพมารดา", "ประกันสุขภาพให้บิดามารดา", "ประกันสุขภาพให้มารดา", "ประกันสุขภาพให้บิดา"),
+        "เบี้ยประกันชีวิตแบบบำนาญ": ("ประกันบำนาญ", "ประกันชีวิตแบบบำนาญ", "ประกันชีวิตบำนาญ"),
+        "เงินสมทบประกันสังคม": ("ประกันสังคม",),
+        "กองทุนรวมเพื่อการเลี้ยงชีพ (RMF)": ("rmf", "อาร์เอ็มเอฟ"),
+        "กองทุน SSF (Super Savings Fund)": ("ssf",),
+        "กองทุน Thai ESG": ("thai esg", "ไทยอีเอสจี"),
+        "กองทุน Thai ESGX": ("thai esgx",),
+        "ค่าลดหย่อนเลี้ยงดูบิดามารดา (ของตนเองหรือคู่สมรส)": ("เลี้ยงดูบิดามารดา", "ลดหย่อนบิดามารดา", "ดูแลบิดามารดา"),
+        "ค่าลดหย่อนส่วนตัว": ("ลดหย่อนส่วนตัว",),
+        "ค่าลดหย่อนคู่สมรส": ("ลดหย่อนคู่สมรส",),
+    }
+    for category, rows in kb["deductions"].items():
+        if not isinstance(rows, list):
+            continue
+        for i, item in enumerate(rows):
+            answer = f"{item['name']}: ลดหย่อนได้ {amount(item['amount_baht'])}"
+            for field, label in [("unit", ""), ("condition", "เงื่อนไข: "), ("note", "หมายเหตุ: ")]:
+                if item.get(field):
+                    answer += "\n" + label + item[field]
+            if "RMF" in item["name"] or "บำนาญ" in item["name"] or "กอช." in item["name"] or "สำรองเลี้ยงชีพ" in item["name"]:
+                answer += "\n" + kb["deductions"]["combined_cap_note"]
+            chunks.append(Chunk(f"deduction:{category}:{i}", item["name"], answer, (item["name"], *aliases.get(item["name"], ())), (),
+                                f"tax_knowledge_base.json#/deductions/{category}/{i}", kind="deduction"))
+    bracket_lines = ["อัตราภาษีเงินได้บุคคลธรรมดาแบบขั้นบันไดสะสม คิดจากเงินได้สุทธิ:"]
+    for item in kb["tax_brackets"]["brackets"]:
+        end = f"{item['max']:,}" if item["max"] is not None else "ขึ้นไป"
+        bracket_lines.append(f"{item['min']:,}–{end} บาท: {item['rate_percent']}%")
+    chunks.append(Chunk("rates", "อัตราภาษีขั้นบันได อัตราภาษีก้าวหน้า", "\n".join(bracket_lines), ("อัตราภาษี", "ขั้นบันได", "ภาษีก้าวหน้า"), (), "tax_knowledge_base.json#/tax_brackets"))
+    for i, item in enumerate(kb["expense_deduction_by_income_type"]["types"]):
+        chunks.append(Chunk(f"income:{i}", item["code"] + " " + item["name"], item["code"] + " " + item["name"] + ": หักค่าใช้จ่าย" + item["deduction"],
+                            (item["code"],), (), f"tax_knowledge_base.json#/expense_deduction_by_income_type/types/{i}"))
+    document_aliases = [("คู่สมรส", "บุตร", "ส่วนตัว"), ("ประกันชีวิต", "ประกันสุขภาพ"), ("rmf", "thai esg"),
+                        ("สำรองเลี้ยงชีพ", "กบข."), ("ดอกเบี้ยบ้าน", "ที่อยู่อาศัย"), ("บริจาค",), ("ประกันสังคม",)]
+    for i, item in enumerate(kb["common_documents_required"]):
+        chunks.append(Chunk(f"documents:{i}", "เอกสารสำหรับ " + item["deduction"], item["deduction"] + ": " + item["document"],
+                            document_aliases[i] if i < len(document_aliases) else (item["deduction"],), (),
+                            f"tax_knowledge_base.json#/common_documents_required/{i}", kind="document"))
+    return tuple(chunks)
+
+
+@lru_cache(maxsize=1)
+def index():
+    documents = corpus()
+    bags = [grams(" ".join([d.title, *d.aliases, *d.questions, d.answer])) for d in documents]
+    df = Counter(term for bag in bags for term in bag)
+    lengths = [sum(bag.values()) for bag in bags]
+    return bags, df, lengths, sum(lengths) / len(lengths)
+
+
+def retrieve(question: str, limit: int = 5, *, documents_only: bool = False) -> list[Hit]:
+    query = normalize(question)
+    bags, df, lengths, average = index()
+    query_terms = grams(query)
+    results = []
+    for chunk, bag, length in zip(corpus(), bags, lengths):
+        if (chunk.kind == "document") != documents_only:
+            continue
+        lexical = 0.0
+        for term in query_terms:
+            tf = bag.get(term, 0)
+            if tf:
+                idf = math.log(1 + (len(bags) - df[term] + .5) / (df[term] + .5))
+                lexical += idf * tf * 2.5 / (tf + 1.5 * (.25 + .75 * length / average))
+        questions = [normalize(q) for q in (chunk.title, *chunk.questions)]
+        exact = query in questions
+        similarity = max(fuzz.ratio(query, q) for q in questions) / 100
+        anchors = [normalize(a) for a in chunk.aliases if normalize(a) in query]
+        # Do not confuse ESGX and ESG or let a generic help topic outrank a specific policy.
+        anchors = [a for a in anchors if not (a == "thaiesg" and "thaiesgx" in query)]
+        anchor = max((len(a) for a in anchors), default=0)
+        score = .70 * similarity + .15 * lexical / (lexical + 12)
+        if anchor >= 5 or any(a in ("rmf", "ssf", "บุตร") for a in anchors):
+            score = max(score, (.73 if chunk.kind == "help" else .82) + min(anchor, 40) / 250)
+        if similarity >= .84 and len(query) >= 8:
+            score = max(score, .83 + (similarity - .84) * .4)
+        if chunk.topic == "marital" and "คู่สมรส" in query and any(term in query for term in ("เงินเดือน", "เงินได้", "รายได้")):
+            score = max(score, .91)
+        if exact:
+            score = 1.2
+        results.append(Hit(chunk, score, lexical, exact, anchor))
+    return sorted(results, key=lambda hit: (hit.score, hit.lexical), reverse=True)[:limit]
+
+
+def response(answer, confident=False, chunks=(), suggestions=(), reason="insufficient_evidence"):
+    return {"answer": answer, "confident": confident, "topic": (chunks[0].topic or chunks[0].id) if chunks else None,
+            "source": chunks[0].source if chunks else None,
+            "sources": [{"id": d.id, "title": d.title, "reference": d.reference, "url": d.source, "tax_year": YEAR} for d in chunks],
+            "suggestions": list(suggestions), "tax_year": YEAR, "mode": "local_extractive", "reason": reason}
+
+
+def answer(question: str, context: str | None = None) -> dict:
+    query = normalize(question)
+    if len(query) < 3 or len(question) > 800:
+        return response(UNSURE)
+    # Do not silently answer a current/future-year question using old figures.
+    requested = re.findall(r"ปีภาษี(25\d{2}|20\d{2})", query)
+    if "เกิด" not in query:
+        requested += re.findall(r"ปี(25\d{2}|20\d{2})", query)
+    if any((int(y) + 543 if int(y) < 2500 else int(y)) != int(YEAR) for y in requested) or any(w in query for w in ("ปีนี้", "ปีล่าสุด", "ปัจจุบัน")):
+        return response("ฐานข้อมูลนี้อ้างอิงปีภาษี 2568 ยังยืนยันสิทธิและวงเงินของปีที่ถามไม่ได้ กรุณาตรวจข้อมูลปีนั้นจากกรมสรรพากร หรือระบุว่าต้องการข้อมูลปี 2568", reason="unsupported_year")
+    if query in FOLLOWUPS:
+        chunk = next((d for d in corpus() if context in (d.id, d.topic) and context is not None), None)
+        if chunk:
+            return response(chunk.answer, True, (chunk,), reason="context")
+        return response("หมายถึงช่องหรือสิทธิไหนครับ เช่น สถานะสมรส ประกันสุขภาพ หรือค่าลดหย่อนอื่น?", suggestions=("โสดกับสมรสต่างกันอย่างไร", "ค่าลดหย่อนคืออะไร"), reason="clarify")
+    if any(term in query for term in ("เวนคืน", "ยกเลิกประกัน", "ผิดเงื่อนไข", "ขายก่อนกำหนด")):
+        return response("ฐานข้อมูลยังไม่มีรายละเอียดผลทางภาษีของการยกเลิกหรือผิดเงื่อนไขสิทธินี้ครบถ้วน จึงยังสรุปผลให้ไม่ได้ กรุณาตรวจกรมสรรพากรหรือผู้ให้บริการสิทธินั้นโดยตรง", reason="missing_policy")
+    if any(term in query for term in ("เอกสาร", "หลักฐาน", "ใบรับรอง", "ใบเสร็จ")):
+        doc_hits = retrieve(question, documents_only=True)
+        supported = [hit.chunk for hit in doc_hits if hit.anchor >= 3]
+        if supported:
+            chosen = tuple(supported[:2])
+            return response("เอกสารประกอบสิทธิที่ระบุไว้ในฐานข้อมูล:\n" + "\n".join(d.answer for d in chosen), True, chosen, reason="documents")
+        return response("ต้องการเอกสารประกอบสิทธิรายการไหนครับ?", suggestions=("เอกสารประกันชีวิต", "เอกสารประกันสังคม", "เอกสาร RMF"), reason="clarify")
+    hits = retrieve(question)
+    best = hits[0]
+    # An exact reviewed FAQ/title is preferred over broad rules.
+    if best.exact:
+        return response(best.chunk.answer, True, (best.chunk,), reason="exact")
+    # A policy for a different insured person must not be substituted for a missing policy.
+    if "ประกัน" in query and "คู่สมรส" in query:
+        return response("ถามถึงประกันของคู่สมรสใช่ไหมครับ? ฐานข้อมูลตอนนี้มีประกันตนเองและบิดามารดา แต่ยังไม่มีเงื่อนไขประกันคู่สมรสที่ตรวจสอบครบ จึงไม่ใช้วงเงินของตนเองมาตอบแทน", reason="missing_policy")
+    if query in ("ประกัน", "ประกันลดหย่อนได้เท่าไหร่", "กองทุน", "ลดหย่อนได้เท่าไหร่", "ลดหย่อน"):
+        return response("ต้องการถามสิทธิรายการไหนครับ? แต่ละรายการมีวงเงินและเงื่อนไขต่างกัน", suggestions=("ประกันชีวิตตนเอง", "ประกันสุขภาพตนเอง", "ประกันสุขภาพบิดามารดา", "RMF"), reason="clarify")
+    if any(word in query for word in ("ต่างกัน", "เปรียบเทียบ", "กับ")):
+        specific = [h for h in hits if h.chunk.kind == "deduction" and h.anchor >= 5 and h.score >= .84]
+        if len(specific) >= 2 and not any(w in query for w in ("บิดา", "มารดา", "บำนาญ")):
+            chosen = tuple(h.chunk for h in specific[:2])
+            return response("ข้อมูลแต่ละรายการ (ต้องตรวจเงื่อนไขและเพดานรวมด้วย):\n\n" + "\n\n".join(d.answer for d in chosen), True, chosen, reason="comparison")
+    if best.score < .72:
+        return response(UNSURE, suggestions=("โสดกับสมรสต่างกันอย่างไร", "ค่าลดหย่อนคืออะไร", "เงินได้สุทธิคืออะไร"))
+    if len(hits) > 1 and best.score - hits[1].score < .035 and best.anchor < hits[1].anchor + 5 and best.chunk.kind != "help":
+        return response("คำถามนี้อาจหมายถึงหลายรายการ ช่วยเลือกหัวข้อที่ต้องการครับ", suggestions=tuple(h.chunk.title for h in hits[:3]), reason="clarify")
+    return response(best.chunk.answer, True, (best.chunk,), reason="retrieved")

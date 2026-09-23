@@ -43,11 +43,25 @@ async function ask(question) {
   const version = ++questionVersion;
   $("ask-button").disabled = true; appendChat(question, "user");
   try { const answer = await api("/api/ask", {question, context}); if (version !== questionVersion) return;
-    appendChat(answer.answer, "assistant", answer.source); context = answer.topic || context;
+    appendChat(answer.answer, "assistant", answer.source); context = answer.topic;
+    const entry = $("chat-history").lastElementChild;
+    if (answer.sources?.length) {
+      const note = document.createElement("small");
+      note.textContent = "อ้างอิงฐานข้อมูลปี " + answer.tax_year + ": " + answer.sources.map(source => source.title).join(" / ");
+      entry.append(note);
+    }
+    if (answer.suggestions?.length) {
+      const choices = document.createElement("div"); choices.className = "suggestions";
+      for (const title of answer.suggestions) { const button = document.createElement("button"); button.type = "button"; button.textContent = title; button.dataset.suggest = title; choices.append(button); }
+      entry.append(choices);
+    }
+    $("help-scroll").scrollTop = $("help-scroll").scrollHeight;
   } catch (error) { if (version === questionVersion) appendChat(error.message, "assistant"); }
   finally { $("ask-button").disabled = false; }
 }
 document.addEventListener("click", (event) => {
+  const suggestion = event.target.closest("[data-suggest]");
+  if (suggestion) { ask(suggestion.dataset.suggest); return; }
   const help = event.target.closest("[data-topic], [data-question]"); if (!help) return;
   if (help.dataset.topic) showTopic(help.dataset.topic);
   else { context = null; clearTopic(); $("chat-history").replaceChildren(); showDialog(); ask(help.dataset.question); }

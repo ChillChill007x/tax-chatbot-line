@@ -28,6 +28,7 @@ class ConversationState:
     marital_status: Optional[str] = None
     children_count: Optional[int] = None
     other_deductions: Optional[float] = None
+    last_topic: Optional[str] = None
     updated_at: float = field(default_factory=time.time)
 
 
