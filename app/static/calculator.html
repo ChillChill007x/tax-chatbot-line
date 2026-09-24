@@ -2,13 +2,13 @@
 <html lang="th">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#145b45"><title>LamaTax • คำนวณภาษีแบบเข้าใจง่าย</title>
+  <meta name="theme-color" content="#285f7b"><title>LamaTax • คำนวณภาษีแบบเข้าใจง่าย</title>
   <link rel="stylesheet" href="/static/calculator.css"><script src="/static/calculator.js" defer></script>
 </head>
 <body>
-<header class="topbar"><a class="brand" href="/calculator"><span class="brand-icon" aria-hidden="true">L</span>LamaTax <span class="brand-note">ผู้ช่วยภาษีของคุณ</span></a><span class="year">ปีภาษี 2568</span></header>
+<header class="topbar"><a class="brand" href="/calculator"><span class="brand-icon"><img src="/static/lamatax-brand.png" alt="โลโก้ลามะ LamaTax"></span>LamaTax <span class="brand-note">เรื่องภาษี ค่อย ๆ เข้าใจไปด้วยกัน</span></a><span class="year">ปีภาษี 2568</span></header>
 <main>
-  <section class="intro"><div class="eyebrow">ภาษีเรื่องใกล้ตัว เข้าใจได้ทีละช่อง</div><h1>กรอกนิดเดียว<br>เห็นภาพภาษีทั้งปี</h1><p>สำหรับเงินเดือนและค่าจ้าง 40(1) ไม่แน่ใจตรงไหน<br class="desktop-break">แตะ <span class="help-inline">?</span> เพื่อดูคำอธิบาย หรือถามผู้ช่วยได้ตลอด</p><div class="intro-actions"><button type="button" class="text-button" id="sample">ลองกรอกตัวอย่างให้ดู ↗</button><span>ไม่เก็บข้อมูลการเงินลงฐานข้อมูล</span></div></section>
+  <section class="intro"><div class="eyebrow">ภาษีเรื่องใกล้ตัว เข้าใจได้ทีละช่อง</div><h1>ภาษีเข้าใจง่าย<br>เริ่มจาก<mark>ข้อมูลของคุณ</mark></h1><p>สำหรับเงินเดือนและค่าจ้าง 40(1) ไม่แน่ใจตรงไหน<br class="desktop-break">แตะ <span class="help-inline">?</span> เพื่อดูคำอธิบาย หรือถามผู้ช่วยได้ตลอด</p><div class="intro-actions"><button type="button" class="text-button" id="sample">ลองกรอกตัวอย่างให้ดู ↗</button><span>ไม่เก็บข้อมูลการเงินลงฐานข้อมูล</span></div></section>
   <div id="page-message" class="notice" role="status" hidden></div>
   <div class="workspace">
   <form id="tax-form">
@@ -30,8 +30,24 @@
         <div class="field"><div class="label-line"><label for="social_security">ประกันสังคม</label><button type="button" class="help" data-question="ประกันสังคมลดหย่อนได้เท่าไหร่" aria-label="อธิบายประกันสังคม">?</button></div><div class="input-unit"><input id="social_security" name="social_security" type="number" min="0" max="1000000000" step="0.01" value="0" inputmode="decimal" required data-context="deductions"><span>บาท/ปี</span></div></div>
         <div class="field"><div class="label-line"><label for="life_insurance">เบี้ยประกันชีวิตตนเอง</label><button type="button" class="help" data-question="ประกันชีวิตลดหย่อนได้เท่าไหร่" aria-label="อธิบายประกันชีวิต">?</button></div><div class="input-unit"><input id="life_insurance" name="life_insurance" type="number" min="0" max="1000000000" step="0.01" value="0" inputmode="decimal" required data-context="deductions"><span>บาท/ปี</span></div></div>
         <div class="field"><div class="label-line"><label for="health_insurance">เบี้ยประกันสุขภาพตนเอง</label><button type="button" class="help" data-question="ประกันสุขภาพลดหย่อนได้เท่าไหร่" aria-label="อธิบายประกันสุขภาพ">?</button></div><div class="input-unit"><input id="health_insurance" name="health_insurance" type="number" min="0" max="1000000000" step="0.01" value="0" inputmode="decimal" required data-context="deductions"><span>บาท/ปี</span></div></div>
-        <div class="field"><div class="label-line"><label for="other_deductions">สิทธิอื่นที่ตรวจสอบแล้ว</label><button type="button" class="help" data-topic="deductions" aria-label="อธิบายสิทธิอื่น">?</button></div><div class="input-unit"><input id="other_deductions" name="other_deductions" type="number" min="0" max="1000000000" step="0.01" value="0" inputmode="decimal" required data-context="deductions"><span>บาท/ปี</span></div><small>เฉพาะยอดหลังตรวจเงื่อนไขและเพดานแล้ว ไม่รวมรายการที่กรอกไปก่อนหน้านี้</small></div>
+        <div class="field"><div class="label-line"><label for="other_deductions">สิทธิอื่นที่ตรวจสอบแล้ว</label><button type="button" class="help" data-topic="deductions" aria-label="อธิบายสิทธิอื่น">?</button></div><div class="input-unit"><input id="other_deductions" name="other_deductions" type="number" min="0" max="1000000000" step="0.01" value="0" inputmode="decimal" required data-context="deductions"><span>บาท/ปี</span></div><small>เฉพาะยอดหลังตรวจเงื่อนไขและเพดานแล้ว ไม่รวมเงินบริจาคหรือรายการที่กรอกไปก่อนหน้านี้</small></div>
       </div><p class="hint-line">กรอกเฉพาะเบี้ยที่เข้าเงื่อนไขลดหย่อน ระบบจำกัดเพดานประกันและประกันสังคมตามปี 2568 ให้</p>
+    </section>
+    <section class="card" aria-labelledby="donations-heading">
+      <div class="section-heading"><span class="step">04</span><div><h2 id="donations-heading">เงินบริจาคของคุณ</h2><p>กรอกยอดจ่ายจริง ระบบช่วยตรวจเพดานให้</p></div></div>
+      <p class="donation-intro">เฉพาะรายการที่ตรวจแล้วว่าเข้าเงื่อนไขปี 2568 และมีหลักฐานตามที่กำหนด ไม่ใช้เงินบริจาครายการเดียวกันซ้ำสองช่อง</p>
+      <div class="donation-field"><div class="label-line"><label for="donation_double">บริจาคที่เข้าเงื่อนไข 2 เท่า</label><span class="donation-badge">สิทธิ 2 เท่า</span></div>
+        <div class="input-unit"><input id="donation_double" name="donation_double" type="number" min="0" max="1000000000" step="0.01" value="0" required inputmode="decimal" data-context="donations"><span>บาท/ปี</span></div>
+        <p class="donation-cap" id="double-cap">กรอกรายได้เพื่อดูเพดานของคุณ</p><p class="donation-excess" id="double-excess"></p>
+        <details><summary>แบบไหนใช้สิทธิ 2 เท่าได้?</summary><p>เฉพาะหน่วยรับบริจาคและโครงการที่เข้าเงื่อนไขของปีภาษี รวมถึงหลักฐานและ e-Donation ตามมาตรการนั้น ไม่ใช่โรงเรียน โรงพยาบาล หรือมูลนิธิทุกแห่งได้สิทธิเหมือนกัน กรอกยอดจ่ายจริง ระบบคูณ 2 ให้และจำกัดยอดสิทธิไม่เกิน 10% ของฐานหลังหักค่าใช้จ่ายและค่าลดหย่อนอื่น</p></details>
+      </div>
+      <div class="donation-field"><div class="label-line"><label for="donation_general">เงินบริจาคทั่วไป</label><span class="donation-badge">ตามจ่ายจริง</span></div>
+        <div class="input-unit"><input id="donation_general" name="donation_general" type="number" min="0" max="1000000000" step="0.01" value="0" required inputmode="decimal" data-context="donations"><span>บาท/ปี</span></div>
+        <p class="donation-cap" id="general-cap">กรอกรายได้เพื่อดูเพดานของคุณ</p><p class="donation-excess" id="general-excess"></p>
+        <details><summary>เพดาน 10% คิดจากอะไร?</summary><p>บริจาคทั่วไปที่มีสิทธิ เช่น วัดหรือมูลนิธิที่อยู่ในรายชื่อที่กำหนด หักตามจ่ายจริงไม่เกิน 10% ของยอดที่เหลือหลังหักค่าใช้จ่าย ค่าลดหย่อนอื่น และสิทธิบริจาค 2 เท่าข้างต้น ไม่ใช่ 10% ของรายได้ทั้งปี ช่องนี้ไม่ครอบคลุมมาตรการพิเศษที่มีวิธีหักต่างออกไป</p></details>
+      </div>
+      <p id="donation-status" class="hint-line" role="status">ระบบแสดงเพดานจากข้อมูลที่กรอก โดยไม่บันทึกข้อมูลการเงิน</p>
+      <button type="button" class="text-button" data-topic="donations">ถามผู้ช่วยเรื่องเงินบริจาค</button> · <a class="donation-source" href="https://www.rd.go.th/fileadmin/tax_pdf/pit/2568/Ins91_241268.pdf" target="_blank" rel="noopener noreferrer">เงื่อนไขกรมสรรพากร ↗</a>
     </section>
     <div id="form-error" class="error" role="alert" hidden></div><div class="form-actions"><button type="submit" class="primary" id="calculate-button">ดูผลคำนวณภาษี <span aria-hidden="true">→</span></button><button type="reset" class="text-button">ล้างข้อมูล</button></div>
   </form>

@@ -43,7 +43,21 @@ const assert = require('node:assert/strict');
     await page.locator('[data-suggest="ประกันสุขภาพตนเอง"]').click();
     await page.locator('.chat-entry.assistant').filter({hasText:'25,000'}).waitFor();
     await page.locator('#help-close').click();
+    // Donation preview uses the server's capped values and updates the final result.
     await page.getByRole('button',{name:'ล้างข้อมูล',exact:true}).click();
+    await page.locator('#income').fill('500000');
+    await page.locator('#donation_double').fill('20000');
+    await page.locator('#donation_general').fill('40000');
+    await page.locator('#general-cap').filter({hasText:'30,600'}).waitFor();
+    await page.locator('#double-excess').filter({hasText:'6,000'}).waitFor();
+    await page.locator('#calculate-button').click();
+    await page.locator('#total-tax').filter({hasText:'6,270'}).waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+    await page.screenshot({path:'reports/form-donations-mobile.png',fullPage:true});
+    await page.setViewportSize({width:1280,height:1000});
+    await page.screenshot({path:'reports/form-donations-desktop.png',fullPage:true});
+    await page.getByRole('button',{name:'ล้างข้อมูล',exact:true}).click();
+    assert.equal(await page.locator('#donation_general').inputValue(),'0');
     assert.equal(await page.locator('#income').inputValue(),'');
     assert.equal(await page.locator('#result').isVisible(),false);
     // A failed response should preserve the draft and permit retry.

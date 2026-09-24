@@ -24,6 +24,8 @@ class CalculationInput(BaseModel):
     life_insurance: float = Field(default=0, ge=0, le=1_000_000_000)
     health_insurance: float = Field(default=0, ge=0, le=1_000_000_000)
     other_deductions: float = Field(default=0, ge=0, le=1_000_000_000)
+    donation_double: float = Field(default=0, ge=0, le=1_000_000_000)
+    donation_general: float = Field(default=0, ge=0, le=1_000_000_000)
 
     @model_validator(mode="after")
     def check_family(self):
@@ -66,8 +68,13 @@ def calculate(data: CalculationInput):
     result = calculate_tax(income, data.marital_status, data.children_count,
                            social + life + health + data.other_deductions,
                            spouse_eligible=data.spouse_eligible,
-                           additional_children_count=data.additional_children_count)
+                           additional_children_count=data.additional_children_count,
+                           donation_double=data.donation_double, donation_general=data.donation_general)
     notes = []
+    for key, label in [("double", "สิทธิบริจาคหลังคูณ 2"), ("general", "เงินบริจาคทั่วไป")]:
+        item = result["donations"][key]
+        if item["excess"] > 0:
+            notes.append(f"{label}: ใช้สิทธิได้ {item['allowed']:,.2f} บาท ส่วนที่เกินเพดาน {item['excess']:,.2f} บาทไม่นำมาหักเพิ่ม")
     for label, entered, allowed in [("ประกันสังคม", data.social_security, social),
                                     ("ประกันชีวิต", data.life_insurance, life),
                                     ("ประกันสุขภาพ", data.health_insurance, health)]:

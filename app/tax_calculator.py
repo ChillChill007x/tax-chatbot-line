@@ -34,6 +34,8 @@ def calculate_tax(
     *,
     spouse_eligible: bool | None = None,
     additional_children_count: int | None = None,
+    donation_double: float = 0,
+    donation_general: float = 0,
 ) -> dict:
     """Calculate personal income tax for a 40(1) salary earner.
 
@@ -48,6 +50,9 @@ def calculate_tax(
         raise ValueError("other_deductions must not be negative")
     if marital_status not in VALID_MARITAL_STATUSES:
         raise ValueError(f'marital_status must be one of {VALID_MARITAL_STATUSES}')
+    for value in (donation_double, donation_general):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            raise ValueError("donations must be finite non-negative amounts")
     if spouse_eligible is not None and type(spouse_eligible) is not bool:
         raise ValueError("spouse_eligible must be boolean")
     if additional_children_count is not None and (
@@ -68,7 +73,15 @@ def calculate_tax(
         total_deductions += NEXT_CHILD_DEDUCTION * (children_count - 1)
     total_deductions += other_deductions
 
-    net_income = max(annual_income - expense_deduction - total_deductions, 0)
+    # Eligible 2x donations first; general donations use the remaining base.
+    # RD PND91 2568: https://www.rd.go.th/fileadmin/tax_pdf/pit/2568/Ins91_241268.pdf
+    donation_base = max(annual_income - expense_deduction - total_deductions, 0)
+    double_cap = donation_base * 0.1
+    double_allowed = min(donation_double * 2, double_cap)
+    general_cap = max(0, donation_base - double_allowed) * 0.1
+    general_allowed = min(donation_general, general_cap)
+    total_deductions += double_allowed + general_allowed
+    net_income = max(donation_base - double_allowed - general_allowed, 0)
 
     tax_by_bracket = []
     total_tax = 0.0
@@ -108,4 +121,11 @@ def calculate_tax(
         "tax_by_bracket": tax_by_bracket,
         "total_tax": total_tax,
         "effective_rate_percent": effective_rate_percent,
+        "donations": {
+            "base": donation_base,
+            "double": {"paid": donation_double, "cap": double_cap, "allowed": double_allowed,
+                       "excess": max(0, donation_double * 2 - double_allowed)},
+            "general": {"paid": donation_general, "cap": general_cap, "allowed": general_allowed,
+                        "excess": max(0, donation_general - general_allowed)},
+        },
     }

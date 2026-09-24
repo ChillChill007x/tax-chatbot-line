@@ -3,7 +3,31 @@ const $ = (id) => document.getElementById(id);
 const form = $("tax-form"), dialog = $("help-dialog");
 let formConfig = null, context = null, result = null, calculateVersion = 0, questionVersion = 0;
 const money = (n) => new Intl.NumberFormat("th-TH", {maximumFractionDigits: 2}).format(n);
-const numericFields = ["income", "bonus", "children_count", "additional_children_count", "social_security", "life_insurance", "health_insurance", "other_deductions"];
+const numericFields = ["income", "bonus", "children_count", "additional_children_count", "social_security", "life_insurance", "health_insurance", "other_deductions", "donation_double", "donation_general"];
+let donationVersion = 0, donationTimer;
+function inputData() {
+  const data = Object.fromEntries(numericFields.map(key => [key, Number($(key).value)]));
+  return {...data, income_period: form.elements.income_period.value, marital_status: $("marital_status").value, spouse_eligible: $("spouse_eligible").checked};
+}
+function donationHints(donations) {
+  for (const key of ["double", "general"]) {
+    const item = donations[key];
+    $(key + "-cap").textContent = `ใช้สิทธิได้ ${money(item.allowed)} บาท · เพดาน ${money(item.cap)} บาท`;
+    $(key + "-excess").textContent = item.excess > 0 ? `${key === "double" ? "ยอดสิทธิหลังคูณ 2" : "ยอดบริจาค"}เกินเพดาน ${money(item.excess)} บาท` : "";
+  }
+  $("donation-status").textContent = `ฐานก่อนเงินบริจาค ${money(donations.base)} บาท หลังหักค่าใช้จ่ายและค่าลดหย่อนอื่นแล้ว`;
+}
+function scheduleDonationPreview() {
+  clearTimeout(donationTimer); const version = ++donationVersion;
+  for (const key of ["double", "general"]) { $(key + "-cap").textContent = "กรอกข้อมูลให้ครบเพื่อดูเพดานของคุณ"; $(key + "-excess").textContent = ""; }
+  $("donation-status").textContent = "เพดานจะอัปเดตตามรายได้และสิทธิที่กรอก";
+  if ([...form.elements].some(el => el.validity && !el.validity.valid) || Number($("additional_children_count").value) > Number($("children_count").value)) return;
+  $("donation-status").textContent = "กำลังตรวจเพดานเงินบริจาค…";
+  donationTimer = setTimeout(async () => {
+    try { const data = await api("/api/calculate", inputData()); if (version === donationVersion) donationHints(data.donations); }
+    catch { if (version === donationVersion) $("donation-status").textContent = "ยังตรวจเพดานไม่ได้ กดดูผลคำนวณเพื่อลองอีกครั้ง ข้อมูลที่กรอกยังอยู่"; }
+  }, 450);
+}
 function message(text) { $("page-message").textContent = text; $("page-message").hidden = !text; }
 async function api(path, data) {
   const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 25000);
@@ -78,14 +102,18 @@ function updateFields() {
   $("income-label").textContent = monthly ? "เงินเดือนต่อเดือน" : "เงินเดือน / ค่าจ้างรวมทั้งปี";
   $("income-hint").textContent = monthly ? "ใช้เมื่อได้เงินเดือนเท่ากันครบ 12 เดือน หากไม่ครบปีให้กรอกยอดทั้งปี" : "รวมยอดจริงของปีนี้ ไม่รวมโบนัสที่กรอกด้านข้าง";
 }
-form.addEventListener("input", () => { invalidate(); updateFields(); });
+form.addEventListener("input", () => { invalidate(); updateFields(); scheduleDonationPreview(); });
 form.addEventListener("invalid", (event) => { const details = event.target.closest("details"); if(details) details.open = true; }, true);
-form.addEventListener("reset", () => {invalidate(); $("form-error").hidden = true; message(""); $("chat-history").replaceChildren(); context = null; form.querySelectorAll("details").forEach(el => el.open = false); setTimeout(updateFields, 0); });
+form.addEventListener("reset", () => {invalidate(); donationVersion++; clearTimeout(donationTimer); $("form-error").hidden = true; message(""); $("chat-history").replaceChildren(); context = null; form.querySelectorAll("details").forEach(el => el.open = false); setTimeout(() => {updateFields(); scheduleDonationPreview();}, 0); });
 $("sample").onclick = () => {form.reset(); $("income").value = "480000"; $("social_security").value = "9000"; message("กำลังใช้ข้อมูลตัวอย่าง: รายได้ 480,000 บาท โสด ไม่มีบุตร ประกันสังคม 9,000 บาท กดดูผลเพื่อทดลอง"); updateFields(); };
 function renderResult(data) {
+  donationHints(data.donations);
   $("result-title").textContent = "คำนวณให้แล้ว"; $("result-empty").hidden = true; $("result").hidden = false;
   $("total-tax").textContent = money(data.total_tax); $("result-lines").replaceChildren();
   const rows = [["รายได้ทั้งปี", money(data.gross_income) + " บาท"], ["หักค่าใช้จ่าย", money(data.expense_deduction) + " บาท"], ["หักค่าลดหย่อน", money(data.total_deductions) + " บาท"], ["เงินได้สุทธิ", money(data.net_income) + " บาท"], ["อัตราภาษีเฉลี่ย", data.effective_rate_percent.toFixed(2) + "%"]];
+  if (data.donations.double.paid || data.donations.general.paid) rows.splice(3, 0,
+    ["ในนี้เป็นสิทธิบริจาค 2 เท่า", money(data.donations.double.allowed) + " บาท"],
+    ["ในนี้เป็นบริจาคทั่วไป", money(data.donations.general.allowed) + " บาท"]);
   for (const [label, value] of rows) {const row = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd"); row.className = "result-row"; dt.textContent = label; dd.textContent = value; row.append(dt,dd); $("result-lines").append(row);}
   $("bracket-lines").replaceChildren();
   for (const bracket of data.tax_by_bracket) {const row = document.createElement("div"), label = document.createElement("span"), value = document.createElement("span"); row.className = "bracket"; label.textContent = bracket.range + " (" + bracket.rate + "%)"; value.textContent = money(bracket.tax) + " บาท"; row.append(label,value); $("bracket-lines").append(row);}
