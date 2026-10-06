@@ -6,6 +6,7 @@ does not block the ASGI event loop or webhook acknowledgement.
 import logging
 import math
 import re
+from copy import deepcopy
 from contextlib import asynccontextmanager
 from threading import Lock
 from datetime import datetime, timezone
@@ -107,15 +108,19 @@ def _handle_event_safely(event, received_at=None) -> None:
     user_id = getattr(getattr(event, "source", None), "user_id", None) or "unknown"
     intent_label = "UNKNOWN"
     success = True
+    previous_state = deepcopy(state_manager.get(user_id))
 
     try:
         payloads, quick_reply, intent_label, success = _build_response(event, user_id)
         if payloads is None:
             return
         reply_ok = line_client.reply(event.reply_token, payloads, quick_reply)
+        if not reply_ok:
+            state_manager.set(user_id, previous_state)
         replied_at = datetime.now(timezone.utc) if reply_ok else None
         success = success and reply_ok
     except Exception:  # noqa: BLE001 - never let a handler bug take down the webhook
+        state_manager.set(user_id, previous_state)
         logger.error("Unhandled error while processing event")
         replied_at = None
         try:
@@ -176,9 +181,10 @@ def _handle_text_message(text: str, user_id: str):
         contexts = {ConversationStep.AWAITING_INCOME: "income", ConversationStep.AWAITING_STATUS: "marital",
                     ConversationStep.AWAITING_CHILDREN: "children", ConversationStep.AWAITING_OTHER_DEDUCTIONS: "deductions"}
         if text.strip() not in MARITAL_STATUS_MAP and _parse_non_negative_number(text) is None:
-            result = knowledge_qa.answer_details(text, state.last_topic or contexts.get(state.step))
+            result = knowledge_qa.answer_details(text, state.last_topic or contexts.get(state.step), state.history)
             if result["confident"] or result["reason"] in ("clarify", "unsupported_year", "missing_policy"):
                 state.last_topic = result["topic"]
+                state.history = (state.history + [{"role": "user", "content": text[:800]}, {"role": "assistant", "content": result["answer"][:1200]}])[-6:]
                 state_manager.set(user_id, state)
                 return [_format_knowledge(result), "ข้อมูลที่กรอกไว้ยังอยู่ ตอบขั้นตอนเดิมต่อได้เลย หรือพิมพ์ ยกเลิก"], flex_templates.CANCEL_QUICK_REPLY, Intent.ASK_KNOWLEDGE.value, result["confident"]
         return _handle_conversation_step(state, text, user_id)
@@ -208,8 +214,9 @@ def _handle_intent(intent: Intent, user_id: str, text: str | None):
         if text in (None, "ภาษี", "ถามคำถามภาษี", "ถามคำถามอื่น"):
             return ["พิมพ์คำถามที่สนใจได้เลย เช่น ประกันชีวิตลดหย่อนได้เท่าไหร่ หรือ ยื่นภาษีที่ไหน"], None, intent.value, True
         state = state_manager.get(user_id)
-        result = knowledge_qa.answer_details(text or "", state.last_topic)
+        result = knowledge_qa.answer_details(text or "", state.last_topic, state.history)
         state.last_topic = result["topic"]
+        state.history = (state.history + [{"role": "user", "content": (text or "")[:800]}, {"role": "assistant", "content": result["answer"][:1200]}])[-6:]
         state_manager.set(user_id, state)
         log_intent = Intent.ASK_KNOWLEDGE.value if result["confident"] else Intent.FALLBACK.value
         return [_format_knowledge(result)], None, log_intent, result["confident"]

@@ -29,6 +29,7 @@ class ConversationState:
     children_count: Optional[int] = None
     other_deductions: Optional[float] = None
     last_topic: Optional[str] = None
+    history: list[dict] = field(default_factory=list)
     updated_at: float = field(default_factory=time.time)
 
 

@@ -11,9 +11,9 @@ def _load_knowledge_base() -> dict:
     return json.loads(KNOWLEDGE_BASE_PATH.read_text(encoding="utf-8"))
 
 
-def answer_details(text: str, context: str | None = None) -> dict:
-    from app.retrieval import answer
-    return answer(text, context)
+def answer_details(text: str, context: str | None = None, history=None) -> dict:
+    from app.ai_answers import answer
+    return answer(text, context, history)
 
 
 def answer_question(text: str) -> tuple[str, bool]:

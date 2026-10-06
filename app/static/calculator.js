@@ -5,6 +5,7 @@ let formConfig = null, context = null, result = null, calculateVersion = 0, ques
 const money = (n) => new Intl.NumberFormat("th-TH", {maximumFractionDigits: 2}).format(n);
 const numericFields = ["income", "bonus", "children_count", "additional_children_count", "social_security", "life_insurance", "health_insurance", "other_deductions", "donation_double", "donation_general"];
 let donationVersion = 0, donationTimer;
+let aiHistory = [];
 function inputData() {
   const data = Object.fromEntries(numericFields.map(key => [key, Number($(key).value)]));
   return {...data, income_period: form.elements.income_period.value, marital_status: $("marital_status").value, spouse_eligible: $("spouse_eligible").checked};
@@ -48,6 +49,7 @@ function clearTopic() { $("topic-content").hidden = true; $("help-title").textCo
 function showTopic(topic) {
   questionVersion++;
   context = topic;
+  aiHistory = [];
   $("chat-history").replaceChildren();
   const item = formConfig?.topics[topic];
   if (!item) { clearTopic(); showDialog(); message("ยังโหลดคำอธิบายไม่สำเร็จ ลองพิมพ์คำถามในช่องผู้ช่วยได้เลย"); return; }
@@ -66,7 +68,8 @@ function appendChat(text, role, source) {
 async function ask(question) {
   const version = ++questionVersion;
   $("ask-button").disabled = true; appendChat(question, "user");
-  try { const answer = await api("/api/ask", {question, context}); if (version !== questionVersion) return;
+  try { const answer = await api("/api/ask", {question, context, history: aiHistory}); if (version !== questionVersion) return;
+    aiHistory = [...aiHistory, {role: "user", content: question.slice(0, 800)}, {role: "assistant", content: answer.answer.slice(0, 1200)}].slice(-6);
     appendChat(answer.answer, "assistant", answer.source); context = answer.topic;
     const entry = $("chat-history").lastElementChild;
     if (answer.sources?.length) {
@@ -88,7 +91,7 @@ document.addEventListener("click", (event) => {
   if (suggestion) { ask(suggestion.dataset.suggest); return; }
   const help = event.target.closest("[data-topic], [data-question]"); if (!help) return;
   if (help.dataset.topic) showTopic(help.dataset.topic);
-  else { context = null; clearTopic(); $("chat-history").replaceChildren(); showDialog(); ask(help.dataset.question); }
+  else { aiHistory = []; context = null; clearTopic(); $("chat-history").replaceChildren(); showDialog(); ask(help.dataset.question); }
 });
 $("help-close").onclick = () => dialog.close();
 for (const id of ["ask-open", "ask-floating"]) $(id).onclick = () => { if (context && formConfig?.topics[context]) showTopic(context); else {clearTopic(); showDialog();} };
@@ -100,11 +103,11 @@ function updateFields() {
   if (!married) $("spouse_eligible").checked = false;
   const monthly = form.elements.income_period.value === "monthly";
   $("income-label").textContent = monthly ? "เงินเดือนต่อเดือน" : "เงินเดือน / ค่าจ้างรวมทั้งปี";
-  $("income-hint").textContent = monthly ? "ใช้เมื่อได้เงินเดือนเท่ากันครบ 12 เดือน หากไม่ครบปีให้กรอกยอดทั้งปี" : "รวมยอดจริงของปีนี้ ไม่รวมโบนัสที่กรอกด้านข้าง";
+  $("income-hint").textContent = monthly ? "ใช้เมื่อได้เงินเดือนเท่ากันครบ 12 เดือน หากไม่ครบปีให้กรอกยอดทั้งปี" : "รวมยอดจริงของปีภาษี 2568 ไม่รวมโบนัสที่กรอกด้านข้าง";
 }
 form.addEventListener("input", () => { invalidate(); updateFields(); scheduleDonationPreview(); });
 form.addEventListener("invalid", (event) => { const details = event.target.closest("details"); if(details) details.open = true; }, true);
-form.addEventListener("reset", () => {invalidate(); donationVersion++; clearTimeout(donationTimer); $("form-error").hidden = true; message(""); $("chat-history").replaceChildren(); context = null; form.querySelectorAll("details").forEach(el => el.open = false); setTimeout(() => {updateFields(); scheduleDonationPreview();}, 0); });
+form.addEventListener("reset", () => {invalidate(); questionVersion++; aiHistory = []; donationVersion++; clearTimeout(donationTimer); $("form-error").hidden = true; message(""); $("chat-history").replaceChildren(); context = null; form.querySelectorAll("details").forEach(el => el.open = false); setTimeout(() => {updateFields(); scheduleDonationPreview();}, 0); });
 $("sample").onclick = () => {form.reset(); $("income").value = "480000"; $("social_security").value = "9000"; message("กำลังใช้ข้อมูลตัวอย่าง: รายได้ 480,000 บาท โสด ไม่มีบุตร ประกันสังคม 9,000 บาท กดดูผลเพื่อทดลอง"); updateFields(); };
 function renderResult(data) {
   donationHints(data.donations);
@@ -140,4 +143,4 @@ async function setupLiff(id) {
     await window.liff.init({liffId:id}); if(window.liff.isInClient()) {$("close-line").hidden=false;$("close-line").onclick=()=>window.liff.closeWindow();}
   } catch {message("ใช้ฟอร์มต่อได้ตามปกติ แต่ยังเชื่อมหน้าต่าง LINE ไม่สำเร็จ");}
 }
-api("/api/form-config").then(data => {formConfig=data;setupLiff(data.liff_id);}).catch(()=>message("ยังโหลดคำอธิบายไม่ได้ ลองรีเฟรชก่อนกรอก หรือพิมพ์ถามผู้ช่วยได้"));
+api("/api/form-config").then(data => {formConfig=data;if(data.ai_enabled) document.querySelector(".privacy-note").textContent = "เมื่อถามผู้ช่วย คำถามและประวัติสนทนาสั้น ๆ จะส่งไป KKU IntelSphere เพื่อช่วยตอบ กรุณาไม่พิมพ์เลขบัตรประชาชนหรือข้อมูลลับ ระบบคำนวณใช้สูตรของเว็บไซต์";setupLiff(data.liff_id);}).catch(()=>message("ยังโหลดคำอธิบายไม่ได้ ลองรีเฟรชก่อนกรอก หรือพิมพ์ถามผู้ช่วยได้"));

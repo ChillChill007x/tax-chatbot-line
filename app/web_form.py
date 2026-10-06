@@ -36,10 +36,17 @@ class CalculationInput(BaseModel):
         return self
 
 
+class HistoryMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=1200)
+
+
 class QuestionInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question: str = Field(min_length=1, max_length=800)
     context: str | None = Field(default=None, max_length=40)
+    history: list[HistoryMessage] = Field(default_factory=list, max_length=6)
 
 
 @router.get("/calculator", include_in_schema=False)
@@ -52,6 +59,7 @@ def calculator_page():
 def form_config():
     kb = knowledge_qa._load_knowledge_base()
     return {"tax_year": "2568", "liff_id": config.LIFF_ID,
+            "ai_enabled": config.AI_ENABLED and bool(config.AI_KEYS),
             "topics": {key: {"title": value["title"], "answer": help_topics.explain(key), "source": value["source"]}
                        for key, value in help_topics.topics().items()},
             "disclaimer": kb["meta"]["disclaimer"]}
@@ -86,4 +94,4 @@ def calculate(data: CalculationInput):
 
 @router.post("/api/ask")
 def ask(data: QuestionInput):
-    return knowledge_qa.answer_details(data.question, data.context)
+    return knowledge_qa.answer_details(data.question, data.context, [m.model_dump() for m in data.history])

@@ -1,0 +1,16 @@
+Generated using built-in image_gen.
+Use case: infographic-diagram. Create ONE polished Thai presentation infographic, landscape 16:9, for LamaTax university project slide 5. Opaque warm ivory background, pale sky blue and butter yellow rounded cards, dark navy text, small friendly flat line illustrations. Match existing LamaTax infographic series. Large readable Thai typography, broad safe margins, uncluttered visual hierarchy. Title exactly "ขั้นตอนการทำงาน". Small subtitle exactly "จากการพัฒนาโครงงาน สู่การใช้งานแชตบอต". Tiny beige llama with round black glasses and blue notebook at title edge, optional.
+TWO clearly separated horizontal sections.
+TOP SECTION uses about one third of content height. Heading "ขั้นตอนโครงงาน 6 ระยะ". Six equal compact cards in a single left-to-right row, linked by clear small arrows, numbered 01–06 with simple icons. Exact card texts:
+01 "สืบค้นข้อมูล"
+02 "ออกแบบระบบ"
+03 "พัฒนาและทดสอบ"
+04 "ทดลองใช้และเก็บข้อมูล"
+05 "วิเคราะห์ข้อมูล"
+06 "สรุปผลและจัดทำรายงาน"
+Wrap longer card labels onto two lines for equal readable font sizes.
+BOTTOM SECTION heading "เมื่อผู้ใช้ส่งข้อความ แชตบอตทำงานอย่างไร?". A readable left-to-right workflow with FIVE numbered stages. Stage1 small user/chat icon, title "1 ผู้ใช้ LINE", text "พิมพ์ข้อความหรือกดเมนู". Arrow Stage2 cloud/network icon, title "2 รับผ่าน Webhook", text two lines "FastAPI บน Render". Arrow Stage3 shield and settings icon, title "3 ตรวจสอบและแยกประเภท", text two lines "ตรวจลายเซ็น • ปรับคำสะกด" and "แยกคำสั่งหรือคำถาม". Arrow Stage4 a taller light-blue container title "4 เลือกการทำงาน", containing TWO distinct mini routes: upper "คำถาม → ค้นฐานความรู้"; lower "คำนวณ → ส่งลิงก์ฟอร์ม"; smaller supporting caption under lower route "แสดงผลคำนวณในเว็บฟอร์ม". Arrow Stage5 response/check icon, title "5 ตอบกลับและบันทึก", text two lines "ตอบข้อความผ่าน Reply API" and "บันทึกเวลาลง System Log".
+Below bottom workflow, two thin unobtrusive rounded note strips, exact text:
+"ไม่เข้าใจคำถาม → ขอรายละเอียดเพิ่มหรือแสดง Quick Reply"
+"System Log: ไม่เก็บข้อความดิบหรือจำนวนเงินของผู้ใช้"
+Make clear calculations are displayed in the web form, while chat response and form link use Reply API. No arrow wrongly implying all form results automatically pushed into LINE. All arrows unambiguous and uncrossed. No guaranteed response speed, no statistics or invented results, no extra paragraph about installation. Diagram should be legible when projected, not cramped. Exact Thai spelling, no text clipping, no watermark, no transparent background, no mockup. The deliverable is the complete flat slide artwork.
