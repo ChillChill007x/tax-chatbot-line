@@ -46,6 +46,7 @@ class Chunk:
     source: str | None = None
     topic: str | None = None
     kind: str = "knowledge"
+    reviewed_on: str | None = None
 
 
 @dataclass(frozen=True)
@@ -65,6 +66,11 @@ def amount(value):
 def corpus():
     kb = json.loads((DATA / "tax_knowledge_base.json").read_text(encoding="utf-8"))
     chunks = []
+    from app.reviewed_knowledge import entries
+    for key, item in entries().items():
+        chunks.append(Chunk("reviewed:" + key, item["title"], item["answer"], (), tuple(item["questions"]),
+                            "reviewed_knowledge_2568.json#" + key, item["source"], kind="reviewed",
+                            reviewed_on=item["reviewed_on"]))
     for item in json.loads((DATA / "conversation_faq.json").read_text(encoding="utf-8")):
         chunks.append(Chunk("conversation:" + item["id"], item["title"], item["answer"], (), tuple(item["questions"]),
                             "conversation_faq.json#" + item["id"], item["source"]))
@@ -164,7 +170,8 @@ def retrieve(question: str, limit: int = 5, *, documents_only: bool = False) -> 
 def response(answer, confident=False, chunks=(), suggestions=(), reason="insufficient_evidence"):
     return {"answer": answer, "confident": confident, "topic": (chunks[0].topic or chunks[0].id) if chunks else None,
             "source": chunks[0].source if chunks else None,
-            "sources": [{"id": d.id, "title": d.title, "reference": d.reference, "url": d.source, "tax_year": YEAR} for d in chunks],
+            "sources": [{"id": d.id, "title": d.title, "reference": d.reference, "url": d.source, "tax_year": YEAR,
+                         **({"reviewed_on": d.reviewed_on} if d.reviewed_on else {})} for d in chunks],
             "suggestions": list(suggestions), "tax_year": YEAR, "mode": "local_extractive", "reason": reason}
 
 
@@ -174,10 +181,19 @@ def answer(question: str, context: str | None = None) -> dict:
         return response(UNSURE)
     # Do not silently answer a current/future-year question using old figures.
     requested = re.findall(r"ปีภาษี(25\d{2}|20\d{2})", query)
+    requested += re.findall(r"(?:ยื่นภาษี|receipt|esg|esgx)(25\d{2}|20\d{2})(?!\d|บาท)", query)
     if "เกิด" not in query:
         requested += re.findall(r"ปี(25\d{2}|20\d{2})", query)
     if any((int(y) + 543 if int(y) < 2500 else int(y)) != int(YEAR) for y in requested) or any(w in query for w in ("ปีนี้", "ปีล่าสุด", "ปัจจุบัน")):
         return response("ฐานข้อมูลนี้อ้างอิงปีภาษี 2568 ยังยืนยันสิทธิและวงเงินของปีที่ถามไม่ได้ กรุณาตรวจข้อมูลปีนั้นจากกรมสรรพากร หรือระบุว่าต้องการข้อมูลปี 2568", reason="unsupported_year")
+    from app.reviewed_knowledge import topic, clarification
+    selected_topic = topic(query)
+    if selected_topic:
+        needs_details = clarification(query)
+        if needs_details:
+            return response(needs_details, reason="clarify")
+        selected = next(d for d in corpus() if d.id == "reviewed:" + selected_topic)
+        return response(selected.answer, True, (selected,), reason="reviewed")
     if query in ("สอบถาม", "สอบถามหน่อย", "ถามหน่อย", "มีคำถาม"):
         return response("ถามได้เลยครับ เช่น ‘ภาษีคืออะไร’ ‘เงินเดือน 25000 เสียภาษีไหม’ หรือ ‘ประกันชีวิตลดหย่อนได้เท่าไหร่’", reason="clarify")
     if query in ("ติดต่อเจ้าหน้าที่", "ขอคุยกับแอดมิน", "คุยกับคน", "คุยกับคนจริง"):

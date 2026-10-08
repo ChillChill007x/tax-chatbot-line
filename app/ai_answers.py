@@ -18,14 +18,17 @@ def answer(question, context=None, history=None):
     if not ai_client.enabled() or len(question) > 800 or not question.strip():
         return local
     # Never let generation bypass verified year/policy/calculation safeguards.
-    if local["reason"] in ("unsupported_year", "missing_policy", "calculated", "clarify"):
+    if local["reason"] in ("unsupported_year", "missing_policy", "calculated", "clarify", "reviewed"):
         return local
     prior = []
     for item in (history or [])[-6:]:
         if isinstance(item, dict) and item.get("role") in ("user", "assistant") and isinstance(item.get("content"), str):
             prior.append({"role": item["role"], "content": item["content"][:1200]})
     hits = retrieval.retrieve(question, limit=5)
-    chunks = {h.chunk.id: h.chunk for h in hits if h.score >= .4}
+    # Preserve the selected evidence before broad retrieval candidates.
+    selected_ids = {source["id"] for source in local["sources"]}
+    chunks = {c.id: c for c in retrieval.corpus() if c.id in selected_ids}
+    chunks.update({h.chunk.id: h.chunk for h in hits if h.score >= .4})
     if context:
         for chunk in retrieval.corpus():
             if context in (chunk.id, chunk.topic):
