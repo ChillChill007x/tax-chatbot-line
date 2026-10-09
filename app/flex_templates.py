@@ -78,7 +78,7 @@ def build_tax_result_flex(result: dict) -> dict:
                     ],
                 },
                 *([{"type": "separator"}] + bracket_rows if bracket_rows else []),
-                {"type": "text", "text": "ประมาณการปีภาษี 2568 • ก่อนหักภาษี ณ ที่จ่าย\nใช้สมมติฐานสิทธิคู่สมรสและบุตรที่ระบุในขั้นตอนคำนวณ", "size": "xs", "color": "#888888", "wrap": True},
+                {"type": "text", "text": f"ประมาณการปีภาษี {result.get('tax_year', '2568')} • ก่อนหักภาษี ณ ที่จ่าย\nใช้สมมติฐานสิทธิคู่สมรสและบุตรที่ระบุในขั้นตอนคำนวณ", "size": "xs", "color": "#888888", "wrap": True},
             ],
         },
         "footer": {
@@ -201,7 +201,7 @@ def build_calculator_entry_flex(url: str) -> dict:
             "body": {"type": "box", "layout": "vertical", "spacing": "md", "contents": [
                 {"type": "text", "text": "กรอกง่าย เห็นภาพรวมในหน้าเดียว", "weight": "bold", "wrap": True},
                 {"type": "text", "text": "แตะ ? ข้างช่องที่สงสัย หรือพิมพ์ถามระหว่างกรอกได้ ข้อมูลที่กรอกจะไม่หายเมื่อเปิดคำอธิบาย", "size": "sm", "wrap": True},
-                {"type": "text", "text": "สำหรับเงินเดือน • ปีภาษี 2568", "size": "xs", "color": "#888888"}]},
+                {"type": "text", "text": "สำหรับเงินเดือน • เลือกปีภาษี 2568 / 2569", "size": "xs", "color": "#888888"}]},
             "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": [
                 {"type": "button", "style": "primary", "color": BRAND_COLOR_DARK, "action": {"type": "uri", "label": "เปิดฟอร์มคำนวณ", "uri": url}},
                 {"type": "button", "style": "link", "action": {"type": "postback", "label": "ใช้แชตแบบเดิม", "data": "intent=CALCULATE_TAX_CHAT"}}]}}

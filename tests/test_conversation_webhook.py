@@ -20,6 +20,7 @@ def test_acceptance(case):
 @pytest.mark.parametrize("text", ["nan", "inf", "1e999", "-1", "1,2", "abc", "1_000"])
 def test_invalid_income_keeps_step(text):
     main._handle_text_message("คำนวณภาษี", "invalid")
+    main._handle_text_message("2568", "invalid")
     assert not main._handle_text_message(text, "invalid")[3]
     assert main.state_manager.get("invalid").step == ConversationStep.AWAITING_INCOME
     main.state_manager.reset("invalid")

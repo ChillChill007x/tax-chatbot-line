@@ -16,6 +16,7 @@ def run_case(case):
             assert case["expected_answer_contains"] in json.dumps(payloads, ensure_ascii=False)
         else:
             _handle_text_message("คำนวณภาษี", user)
+            _handle_text_message("2568", user)
             for step in case["input_flow"]:
                 assert state_manager.get(user).step.value == step["step"]
                 payloads, _, _, ok = _handle_text_message(step["reply"], user)

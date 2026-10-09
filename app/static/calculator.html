@@ -6,12 +6,13 @@
   <link rel="stylesheet" href="/static/calculator.css"><script src="/static/calculator.js" defer></script>
 </head>
 <body>
-<header class="topbar"><a class="brand" href="/calculator"><span class="brand-icon"><img src="/static/lamatax-brand.png" alt="โลโก้ลามะ LamaTax"></span>LamaTax <span class="brand-note">เรื่องภาษี ค่อย ๆ เข้าใจไปด้วยกัน</span></a><span class="year">ปีภาษี 2568</span></header>
+<header class="topbar"><a class="brand" href="/calculator"><span class="brand-icon"><img src="/static/lamatax-brand.png" alt="โลโก้ลามะ LamaTax"></span>LamaTax <span class="brand-note">เรื่องภาษี ค่อย ๆ เข้าใจไปด้วยกัน</span></a><span class="year" id="year-badge">ปีภาษี 2568</span></header>
 <main>
   <section class="intro"><div class="eyebrow">ภาษีเรื่องใกล้ตัว เข้าใจได้ทีละช่อง</div><h1>ภาษีเข้าใจง่าย<br>เริ่มจาก<mark>ข้อมูลของคุณ</mark></h1><p>สำหรับเงินเดือนและค่าจ้าง 40(1) ไม่แน่ใจตรงไหน<br class="desktop-break">แตะ <span class="help-inline">?</span> เพื่อดูคำอธิบาย หรือถามผู้ช่วยได้ตลอด</p><div class="intro-actions"><button type="button" class="text-button" id="sample">ลองกรอกตัวอย่างให้ดู ↗</button><span>ไม่เก็บข้อมูลการเงินลงฐานข้อมูล</span></div></section>
   <div id="page-message" class="notice" role="status" hidden></div>
   <div class="workspace">
   <form id="tax-form">
+    <section class="card"><div class="field"><label for="tax_year">เลือกปีภาษี (ปีที่เกิดรายได้)</label><select id="tax_year" name="tax_year"><option value="2568">2568 — ยื่นในปี 2569</option><option value="2569">2569 — ประมาณการ ยื่นในปี 2570</option></select><p id="year-notice" role="status">รายได้ปี 2568 ยื่นประจำปีในปี 2569</p><small id="social-year-hint">ประกันสังคม: กรอกเฉพาะส่วนที่ตนเองจ่ายจริง</small></div></section>
     <section class="card" aria-labelledby="income-heading"><div class="section-heading"><span class="step">01</span><div><h2 id="income-heading">รายได้ของคุณ</h2><p>ยอดก่อนหักภาษีและประกันสังคม</p></div></div>
       <fieldset class="period"><legend>ต้องการกรอกรายได้แบบไหน?</legend><label><input type="radio" name="income_period" value="annual" checked> ยอดทั้งปี</label><label><input type="radio" name="income_period" value="monthly"> เงินเดือนต่อเดือน × 12</label></fieldset>
       <div class="fields"><div class="field"><div class="label-line"><label for="income" id="income-label">เงินเดือน / ค่าจ้างรวมทั้งปี</label><button type="button" class="help" data-topic="income" aria-label="อธิบายรายได้">?</button></div><div class="input-unit"><input id="income" name="income" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" placeholder="เช่น 480000" required data-context="income"><span>บาท</span></div><small id="income-hint">รวมยอดจริงของปีภาษี 2568 ไม่รวมโบนัสที่กรอกด้านข้าง</small></div>

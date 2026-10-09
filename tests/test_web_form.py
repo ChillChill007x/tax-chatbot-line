@@ -98,6 +98,7 @@ def test_web_card_and_legacy_chat(monkeypatch):
     assert card["footer"]["contents"][0]["action"]["uri"] == "https://example.com/calculator"
     assert _to_message(card).type == "flex"
     main._handle_postback("intent=CALCULATE_TAX_CHAT", "form-link")
+    main._handle_text_message("2568", "form-link")
     main._handle_text_message("480000", "form-link")
     answer = main._handle_text_message("โสดและมีคู่สมรสต่างกันยังไง", "form-link")
     assert answer[2] == "ASK_KNOWLEDGE" and "จดทะเบียน" in answer[0][0]

@@ -36,12 +36,15 @@ def calculate_tax(
     additional_children_count: int | None = None,
     donation_double: float = 0,
     donation_general: float = 0,
+    tax_year: str = "2568",
 ) -> dict:
     """Calculate personal income tax for a 40(1) salary earner.
 
     Raises ValueError on invalid input (negative numbers, unknown marital_status) —
     callers (conversation flow) are expected to validate user input before this point.
     """
+    from app.tax_years import validate_scope
+    validate_scope(tax_year, double=donation_double, general=donation_general)
     if not isinstance(annual_income, (int, float)) or not math.isfinite(annual_income) or annual_income < 0:
         raise ValueError("annual_income must not be negative")
     if type(children_count) is not int or children_count < 0:
@@ -114,6 +117,7 @@ def calculate_tax(
     effective_rate_percent = (total_tax / annual_income * 100) if annual_income > 0 else 0.0
 
     return {
+        "tax_year": tax_year,
         "gross_income": annual_income,
         "expense_deduction": expense_deduction,
         "total_deductions": total_deductions,

@@ -15,6 +15,7 @@ STATE_TTL_SECONDS = 15 * 60
 
 class ConversationStep(str, Enum):
     IDLE = "IDLE"
+    AWAITING_YEAR = "AWAITING_YEAR"
     AWAITING_INCOME = "AWAITING_INCOME"
     AWAITING_STATUS = "AWAITING_STATUS"
     AWAITING_CHILDREN = "AWAITING_CHILDREN"
@@ -24,6 +25,7 @@ class ConversationStep(str, Enum):
 @dataclass
 class ConversationState:
     step: ConversationStep = ConversationStep.IDLE
+    tax_year: str = "2568"
     income: Optional[float] = None
     marital_status: Optional[str] = None
     children_count: Optional[int] = None

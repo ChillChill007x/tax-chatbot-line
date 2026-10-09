@@ -24,6 +24,7 @@ from app.conversation_state import ConversationState, ConversationStep, state_ma
 from app.db import init_db
 from app.intent_router import Intent, detect_intent, is_cancel_command
 from app.tax_calculator import calculate_tax
+from app.tax_years import YEARS, limited_answer
 
 logging.basicConfig(level=LOG_LEVEL)
 logger = logging.getLogger(__name__)
@@ -155,8 +156,8 @@ def _handle_postback(data: str, user_id: str):
     params = parse_qs(data)
     intent_code = (params.get("intent") or [None])[0]
     if intent_code == "CALCULATE_TAX_CHAT":
-        state_manager.set(user_id, ConversationState(step=ConversationStep.AWAITING_INCOME))
-        return [ASK_INCOME_TEXT], flex_templates.CANCEL_QUICK_REPLY, Intent.CALCULATE_TAX_START.value, True
+        state_manager.set(user_id, ConversationState(step=ConversationStep.AWAITING_YEAR))
+        return ["เลือกปีภาษี (ปีที่เกิดรายได้): 2568 หรือ 2569\nปี 2569 รองรับประมาณการเงินเดือนเฉพาะสิทธิพื้นฐาน"], YEAR_QUICK_REPLY, Intent.CALCULATE_TAX_START.value, True
 
     if intent_code == "ASK_KNOWLEDGE_PROMPT":
         state_manager.reset(user_id)
@@ -177,11 +178,14 @@ def _handle_text_message(text: str, user_id: str):
         state_manager.reset(user_id)
         return [CANCELLED_TEXT], None, "CANCEL", True
 
+    if state.step == ConversationStep.AWAITING_YEAR:
+        return _handle_conversation_step(state, text, user_id)
+
     if state.step != ConversationStep.IDLE:
         contexts = {ConversationStep.AWAITING_INCOME: "income", ConversationStep.AWAITING_STATUS: "marital",
                     ConversationStep.AWAITING_CHILDREN: "children", ConversationStep.AWAITING_OTHER_DEDUCTIONS: "deductions"}
         if text.strip() not in MARITAL_STATUS_MAP and _parse_non_negative_number(text) is None:
-            result = knowledge_qa.answer_details(text, state.last_topic or contexts.get(state.step), state.history)
+            result = limited_answer("2569") if state.tax_year == "2569" else knowledge_qa.answer_details(text, state.last_topic or contexts.get(state.step), state.history)
             if result["confident"] or result["reason"] in ("clarify", "unsupported_year", "missing_policy"):
                 state.last_topic = result["topic"]
                 state.history = (state.history + [{"role": "user", "content": text[:800]}, {"role": "assistant", "content": result["answer"][:1200]}])[-6:]
@@ -201,8 +205,8 @@ def _handle_intent(intent: Intent, user_id: str, text: str | None):
         if config.calculator_url():
             state_manager.reset(user_id)
             return [flex_templates.build_calculator_entry_flex(config.calculator_url())], None, intent.value, True
-        state_manager.set(user_id, ConversationState(step=ConversationStep.AWAITING_INCOME))
-        return [ASK_INCOME_TEXT], flex_templates.CANCEL_QUICK_REPLY, intent.value, True
+        state_manager.set(user_id, ConversationState(step=ConversationStep.AWAITING_YEAR))
+        return ["เลือกปีภาษี (ปีที่เกิดรายได้): 2568 หรือ 2569\nปี 2569 รองรับประมาณการเงินเดือนเฉพาะสิทธิพื้นฐาน"], YEAR_QUICK_REPLY, intent.value, True
 
     if intent == Intent.ASK_DEDUCTION_LIST:
         return [flex_templates.build_deduction_list_flex()], None, intent.value, True
@@ -255,11 +259,23 @@ def _parse_non_negative_int(text: str) -> int | None:
     return int(value)
 
 
+YEAR_QUICK_REPLY = {"items": [{"type": "action", "action": {"type": "message", "label": "ปีภาษี " + year, "text": year}} for year in YEARS]}
+
+
 def _handle_conversation_step(state: ConversationState, text: str, user_id: str):
+    if state.step == ConversationStep.AWAITING_YEAR:
+        year = text.strip().translate(str.maketrans("๐๑๒๓๔๕๖๗๘๙", "0123456789"))
+        if year not in YEARS:
+            return ["กรุณาเลือกปีภาษี 2568 หรือ 2569 ก่อนกรอกรายได้"], YEAR_QUICK_REPLY, "CALCULATE_TAX_STEP", False
+        state.tax_year = year
+        state.step = ConversationStep.AWAITING_INCOME
+        state_manager.set(user_id, state)
+        return [YEARS[year]["notice"] + "\nรายได้เงินเดือนรวมทั้งปีกี่บาท?"], flex_templates.CANCEL_QUICK_REPLY, "CALCULATE_TAX_STEP", True
+
     if state.step == ConversationStep.AWAITING_INCOME:
         income = _parse_non_negative_number(text)
         if income is None:
-            return [INVALID_NUMBER_TEXT, ASK_INCOME_TEXT], flex_templates.CANCEL_QUICK_REPLY, "CALCULATE_TAX_STEP", False
+            return [INVALID_NUMBER_TEXT, ASK_INCOME_TEXT.replace("2568", state.tax_year)], flex_templates.CANCEL_QUICK_REPLY, "CALCULATE_TAX_STEP", False
         state.income = income
         state.last_topic = None
         state.step = ConversationStep.AWAITING_STATUS
@@ -284,18 +300,19 @@ def _handle_conversation_step(state: ConversationState, text: str, user_id: str)
         state.last_topic = None
         state.step = ConversationStep.AWAITING_OTHER_DEDUCTIONS
         state_manager.set(user_id, state)
-        return [ASK_OTHER_DEDUCTIONS_TEXT], flex_templates.CANCEL_QUICK_REPLY, "CALCULATE_TAX_STEP", True
+        return ["ปี 2569 ขั้นตอนแชตนี้ยังไม่รวมค่าลดหย่อนอื่น กรุณาใส่ 0 หรือใช้เว็บฟอร์มเพื่อกรอกประกันและสิทธิพื้นฐาน" if state.tax_year == "2569" else ASK_OTHER_DEDUCTIONS_TEXT], flex_templates.CANCEL_QUICK_REPLY, "CALCULATE_TAX_STEP", True
 
     if state.step == ConversationStep.AWAITING_OTHER_DEDUCTIONS:
         other_deductions = _parse_non_negative_number(text)
-        if other_deductions is None:
-            return [INVALID_NUMBER_TEXT, ASK_OTHER_DEDUCTIONS_TEXT], flex_templates.CANCEL_QUICK_REPLY, "CALCULATE_TAX_STEP", False
+        if other_deductions is None or (state.tax_year == "2569" and other_deductions != 0):
+            return ["ปี 2569 กรุณาใส่ 0 สำหรับค่าลดหย่อนอื่น หรือใช้เว็บฟอร์ม" if state.tax_year == "2569" else INVALID_NUMBER_TEXT, ASK_OTHER_DEDUCTIONS_TEXT], flex_templates.CANCEL_QUICK_REPLY, "CALCULATE_TAX_STEP", False
 
         result = calculate_tax(
             annual_income=state.income,
             marital_status=state.marital_status,
             children_count=state.children_count,
             other_deductions=other_deductions,
+            tax_year=state.tax_year,
         )
         state_manager.reset(user_id)
         return [flex_templates.build_tax_result_flex(result)], None, Intent.CALCULATE_TAX_START.value, True
